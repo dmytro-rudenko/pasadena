@@ -117,7 +117,7 @@ Violations and exact reason strings (numbering = spec §3.4):
 10. for each `<lean>/skills/<s>/SKILL.md` with `ROOT/skills/<s>/SKILL.md`: frontmatter lines starting `name:`, `description:`, `model:`, `effort:` differ → `frontmatter <field> differs from root`
 11. verbatim map (lean → root): `commands/bazinga.md`→`.claude/commands/bazinga.md`, `.claude-plugin/icon.png`→`.claude-plugin/icon.png`, `LICENSE`→`LICENSE`, `skills/wolowitz/implementer-prompt.md`, `skills/wolowitz/reviewer-prompt.md`, `skills/wolowitz/test-writer-prompt.md`, `skills/sheldon/builder-check-prompt.md` (same path). Lean file absent → skip (A5 owns presence). Root file absent → `root counterpart missing: <rootpath>`. `cmp -s` fails → `differs from root <rootpath>`.
 
-- [ ] **Step 1: write the failing test** — `tools/check-lean.test.sh`: builds a fixture in `mktemp -d`: `$T/tools/check-lean.sh` (copy of the real script), `$T/skills/alpha/SKILL.md` (frontmatter `name: alpha`, `description: d`, `model: sonnet`, `effort: low`, `allowed-tools:` + `  - Read`; body `see pasadena:alpha and pasadena:bazinga`), `$T/.claude/commands/bazinga.md`, `$T/LICENSE`, `$T/.claude-plugin/icon.png` (copied from the real repo's icon), `$T/skills/wolowitz/{implementer,reviewer,test-writer}-prompt.md`, `$T/skills/sheldon/builder-check-prompt.md` (both root and lean need `wolowitz`/`sheldon` dirs: give each a SKILL.md with identical frontmatter). Lean `$T/directory/pasadena/` = copies of all those at their lean paths plus `.claude-plugin/plugin.json` `{"name":"pasadena","version":"0.32.0"}`. Helper `fresh()` recreates `$T` per case. Cases (each asserts exit 1 and output contains the given substring):
+- [x] **Step 1: write the failing test** — `tools/check-lean.test.sh`: builds a fixture in `mktemp -d`: `$T/tools/check-lean.sh` (copy of the real script), `$T/skills/alpha/SKILL.md` (frontmatter `name: alpha`, `description: d`, `model: sonnet`, `effort: low`, `allowed-tools:` + `  - Read`; body `see pasadena:alpha and pasadena:bazinga`), `$T/.claude/commands/bazinga.md`, `$T/LICENSE`, `$T/.claude-plugin/icon.png` (copied from the real repo's icon), `$T/skills/wolowitz/{implementer,reviewer,test-writer}-prompt.md`, `$T/skills/sheldon/builder-check-prompt.md` (both root and lean need `wolowitz`/`sheldon` dirs: give each a SKILL.md with identical frontmatter). Lean `$T/directory/pasadena/` = copies of all those at their lean paths plus `.claude-plugin/plugin.json` `{"name":"pasadena","version":"0.32.0"}`. Helper `fresh()` recreates `$T` per case. Cases (each asserts exit 1 and output contains the given substring):
   - clean → exit 0, output contains `check-lean: ok`
   - missing dir arg `nope` → exit 2
   - 1 add `x.sh` → `directory/pasadena/x.sh: file type not allowed`
@@ -132,9 +132,9 @@ Violations and exact reason strings (numbering = spec §3.4):
   - 10 change lean `description:` → `frontmatter description differs from root`
   - 11 append a line to lean `commands/bazinga.md` → `differs from root .claude/commands/bazinga.md`
   End: `FAILED: N`/exit 1 or `All checks passed.`
-- [ ] **Step 2: run it, watch it fail** — `bash tools/check-lean.test.sh`, expect `FAILED:` (script absent).
-- [ ] **Step 3: implement** `tools/check-lean.sh` per the interface above (bash, `set -uo pipefail`, `find "$LEAN" -type f`, accumulate into a `violations` counter; `jq` for check 5 — present in this environment).
-- [ ] **Step 4: run it, watch it pass** — `bash tools/check-lean.test.sh`, expect `All checks passed.`
+- [x] **Step 2: run it, watch it fail** — `bash tools/check-lean.test.sh`, expect `FAILED:` (script absent).
+- [x] **Step 3: implement** `tools/check-lean.sh` per the interface above (bash, `set -uo pipefail`, `find "$LEAN" -type f`, accumulate into a `violations` counter; `jq` for check 5 — present in this environment).
+- [x] **Step 4: run it, watch it pass** — `bash tools/check-lean.test.sh`, expect `All checks passed.`
 
 ### Shared rules for Tasks 2–9 (repeated in each task's brief)
 
