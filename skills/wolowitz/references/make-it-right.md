@@ -2,7 +2,8 @@
 
 Runs in **Finish**, after the last wave closes and before the whole-branch,
 Codex and security reviews. `ub-tools.sh` sits beside `journal.sh`. It always
-exits 0 and ends each run with a `<tool> exit: <code>` line.
+exits 0 and prints a `<tool> exit: <code>` line, followed by any `unchecked:`
+lines, so the exit line is not always the last line.
 
 **Files.** `git diff --name-only $(git merge-base origin/<trunk> HEAD)..HEAD`,
 keeping files that still exist and are not tests. The plan's

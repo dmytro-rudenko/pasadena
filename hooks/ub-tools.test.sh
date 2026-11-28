@@ -232,17 +232,32 @@ assert_contains "$out" "unchecked: 1 Kotlin files (dryer does not read Kotlin)" 
 out="$(cd "$langs/sub" && PASADENA_MUTATOR="$fakebin/fake-mutator" bash "$TOOL" mutator --scan)"
 assert_contains "$out" "unchecked: 2 Kotlin files (mutator does not read Kotlin)" "mutator without paths counts from the project root"
 exts="$work/exts"
-mkdir -p "$exts/obj" "$exts/venv" "$exts/.venv"
-for f in x.kts x.h x.hpp x.cc x.jsx test_a.rb a_test.c FooIT.kt a.min.js; do echo x >"$exts/$f"; done
+mkdir -p "$exts/obj" "$exts/venv" "$exts/.venv" "$exts/__pycache__" "$exts/target" "$exts/coverage" \
+  "$exts/spec" "$exts/specs"
+for f in x.kts x.h x.hpp x.cc x.jsx x.mjs x.cjs x.cxx x.hh x.hxx \
+  test_a.rb a_test.c FooIT.kt a.min.js a_tests.rb a_spec.rb FooTests.kt a.spec.js; do
+  echo x >"$exts/$f"
+done
 echo x >"$exts/obj/o.cs"; echo x >"$exts/venv/v.php"; echo x >"$exts/.venv/w.php"
-want="unchecked: 1 JavaScript files (dryer does not read JavaScript)
+echo x >"$exts/__pycache__/p.cs"; echo x >"$exts/target/t.cs"; echo x >"$exts/coverage/c.cs"
+echo x >"$exts/spec/s.php"; echo x >"$exts/specs/t.php"
+want="unchecked: 3 JavaScript files (dryer does not read JavaScript)
 unchecked: 1 Kotlin files (dryer does not read Kotlin)
 unchecked: 1 C files (dryer does not read C)
-unchecked: 2 C++ files (dryer does not read C++)"
+unchecked: 5 C++ files (dryer does not read C++)"
 out="$(cd "$exts" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer .)"
 [ "$(grep '^unchecked:' <<<"$out")" = "$want" ] &&
-  echo "  ok  — every extension counted; test names, .min.js, obj, venv, .venv skipped" ||
-  { echo "  FAIL — every extension counted; test names, .min.js, obj, venv, .venv skipped"; echo "$out"; fails=$((fails + 1)); }
+  echo "  ok  — every extension counted; every excluded name and pruned dir skipped" ||
+  { echo "  FAIL — every extension counted; every excluded name and pruned dir skipped"; echo "$out"; fails=$((fails + 1)); }
+missing="$(
+  eval "$(grep -m1 '^LANGS=(' "$TOOL")"
+  eval "$(sed -n '/^lang_exts() {/,/^}/p' "$TOOL")"
+  [ "${LANGS[*]+set}" = set ] || echo "(no LANGS)"
+  for l in ${LANGS[@]+"${LANGS[@]}"}; do [ -n "$(lang_exts "$l" 2>/dev/null)" ] || echo "$l"; done
+)"
+[ -z "$missing" ] &&
+  echo "  ok  — every LANGS label has extensions" ||
+  { echo "  FAIL — every LANGS label has extensions"; echo "        no lang_exts branch: $missing"; fails=$((fails + 1)); }
 ! grep -n "unclebob/" "$TOOL" >/dev/null &&
   echo "  ok  — wrapper names no unclebob/ source" ||
   { echo "  FAIL — wrapper names no unclebob/ source"; fails=$((fails + 1)); }

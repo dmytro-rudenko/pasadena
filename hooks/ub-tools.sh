@@ -10,6 +10,7 @@ UB_REPO=https://github.com/dmytro-rudenko
 LANGS=(JavaScript Kotlin "C#" PHP Ruby C "C++")
 DRYER_READS=""
 CRAPPER_READS="JavaScript"
+# mutator finds files via crapper but has own per-language code; pin bumps check it.
 MUTATOR_READS="$CRAPPER_READS"
 UB_HOME="${XDG_DATA_HOME:-${HOME:-}/.local/share}/pasadena/ub-tools"
 

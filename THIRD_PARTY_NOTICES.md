@@ -347,11 +347,12 @@ SOFTWARE.
 
 ## unclebob/dryer, unclebob/crapper, unclebob/mutator
 
-`hooks/ub-tools.sh install` downloads and runs these tools, from the dmytro-rudenko forks, at pinned commits;
-pasadena does not redistribute them.
+`hooks/ub-tools.sh install` downloads and runs these tools, from the
+dmytro-rudenko forks, at pinned commits; pasadena does not redistribute them.
 
 Sources: <https://github.com/unclebob/dryer>, <https://github.com/unclebob/crapper>,
 <https://github.com/unclebob/mutator>
+
 Forks: <https://github.com/dmytro-rudenko/dryer>, <https://github.com/dmytro-rudenko/crapper>,
 <https://github.com/dmytro-rudenko/mutator>
 
