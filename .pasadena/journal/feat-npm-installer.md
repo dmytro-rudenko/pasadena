@@ -66,3 +66,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:17 ● 039563a chore(plan): tick wave 4
 - 21:19 ● cc05b2d chore(journal): record wave 4 commits
 - 21:25 ● e5366ef test(cli): pin behaviour before splitting complex functions
+- 21:52 ● 28a5530 refactor(cli): crapper and dryer findings
