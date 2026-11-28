@@ -68,3 +68,7 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:25 ● e5366ef test(cli): pin behaviour before splitting complex functions
 - 21:52 ● 28a5530 refactor(cli): crapper and dryer findings
 - 21:53 ● 7d390d3 chore(journal): record refactor commit
+- 21:57 ● 6cbd52d feat(ub-tools): codemaster languages report and bash support via kcov (#63)
+- 21:57 ● 5274c8d feat(directory): skills-only plugin for the Claude plugin directory (#64)
+- 21:57 ● 7028ddb chore(marketplace): move the full plugin into plugins/pasadena (#66)
+- 21:57 ● 176633c merge: main with the plugin moved into plugins/pasadena
