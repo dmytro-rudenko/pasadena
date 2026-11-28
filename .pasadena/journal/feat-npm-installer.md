@@ -27,3 +27,6 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 19:56 ⏸ pause · exit · HEAD=5c27b2c
 - 20:43 ✎ План задачі B схвалено: 12 задач, 5 хвиль; стадія building
 - 20:43 ● 1f0fd18 docs(plan): npm installer implementation plan
+- 20:49 ✎ Хвиля 0 (inline): приймальні тести червоні як передбачено; рев'ю — 2 раунди (subshell T, npm pack з кореня, ізоляція HOME/XDG), усе виправлено
+- 20:49 ● 6923a95 test(cli): acceptance tests for the npm installer
+- 20:49 ● ce86b4c chore(plan): tick wave 0
