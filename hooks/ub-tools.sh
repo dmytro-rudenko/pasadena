@@ -2,8 +2,8 @@
 set -uo pipefail
 
 DRYER_SHA=ad371d460854b937039410d2c3889a4da94a753a
-CRAPPER_SHA=9b10443eaffa729bc1567e56152bf52d8d01c684
-MUTATOR_SHA=a295b26ffdf5962c41daedb9c7dbe61432ef67c1
+CRAPPER_SHA=17287cf15a9baa399e498101509f763d6e615995
+MUTATOR_SHA=b9cca1c38d2e614224908d711839d8319a5d486d
 UB_REPO=https://github.com/dmytro-rudenko
 # codemaster languages a pinned tool may not read. A pin bump changes the SHA
 # and the tool's *_READS line in the same commit.
@@ -228,7 +228,7 @@ build_kcov() {
 
 install_kcov() {
   local dir="$UB_HOME/kcov" src="$UB_HOME/src/kcov" tool
-  if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov v43" ]; then
+  if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov $KCOV_TAG" ]; then
     echo "installed: kcov in $dir/bin"; return 0
   fi
   if tool="$(first_missing cmake c++ make)"; then
