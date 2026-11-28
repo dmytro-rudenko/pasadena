@@ -883,14 +883,14 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 **Satisfies:** spec Verification 7; тести SHA у `== install ==` і `fetched from the fork at HEAD`.
 
-- [ ] **Step 1: push.**
+- [x] **Step 1: push.**
   - `git -C /home/user/crapper -c push.negotiate=true push -u origin bash-support`, те саме для mutator.
   - Потім fast-forward `master` (crapper) / `main` (mutator): `git -C <repo> push origin bash-support:<default>` без `--force`.
-- [ ] **Step 2: verify remote.** `git ls-remote https://github.com/dmytro-rudenko/crapper.git master` і `…/mutator.git main` дорівнюють `git -C <repo> rev-parse HEAD`.
-- [ ] **Step 3: update pins.**
+- [x] **Step 2: verify remote.** `git ls-remote https://github.com/dmytro-rudenko/crapper.git master` і `…/mutator.git main` дорівнюють `git -C <repo> rev-parse HEAD`.
+- [x] **Step 3: update pins.**
   - `CRAPPER_SHA` і `MUTATOR_SHA` у `hooks/ub-tools.sh` міняються на ці SHA.
   - У `hooks/ub-tools.test.sh` міняються дві `assert_contains "$gitlog" "https://github.com/dmytro-rudenko/{crapper,mutator}.git <sha>"` (опис «fetched from the fork at HEAD»).
-- [ ] **Step 4: run.** `bash hooks/ub-tools.test.sh && bash skills/skills.test.sh` → `All checks passed.` (двічі).
+- [x] **Step 4: run.** `bash hooks/ub-tools.test.sh && bash skills/skills.test.sh` → `All checks passed.` (двічі).
 
 ---
 
