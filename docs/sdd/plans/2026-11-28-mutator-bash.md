@@ -566,15 +566,15 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
   - `CoverageBundle.bash_unavailable: bool = False`;
   - `percent_for_range(lines, start, end, holes=())`.
 
-- [ ] **Step 1: failing unit tests** у `tests/test_bash_coverage.py`:
+- [x] **Step 1: failing unit tests** у `tests/test_bash_coverage.py`:
   - фейковий kcov як скрипт, що пише `cobertura.xml` у свій 1-й позиційний аргумент-каталог;
   - `$KCOV` має пріоритет над `which`;
   - шлях тесту з пробілом працює через `run-<i>.sh`;
   - `.bats` без `bats` дає рядок `skipped`;
   - `percent_for_range` з `holes` пропускає рядки з цих діапазонів;
   - `--coverage-command` і `--use-existing-coverage` не друкують рядок `unavailable`.
-- [ ] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB KCOV=$KCOV python3 -m pytest -q -p no:cacheprovider tests/test_bash_coverage.py tests/test_bash_acceptance.py`.
-- [ ] **Step 3: implement.**
+- [x] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB KCOV=$KCOV python3 -m pytest -q -p no:cacheprovider tests/test_bash_coverage.py tests/test_bash_acceptance.py`.
+- [x] **Step 3: implement.**
   - `runners.py`:
     - `_COVERAGE_DIRS` отримує `"bash"`.
     - `kcov_path()` як вище.
@@ -633,7 +633,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
     - рядок у «Coverage commands» (`kcov --include-path=<root> --exclude-path=<root>/target target/coverage/bash/<n> target/coverage/bash/run-<n>.sh` → `target/coverage/bash/*/*/cobertura.xml`);
     - речення: «Without kcov, Bash coverage and CRAP are N/A and the run prints `bash coverage: unavailable (kcov not found)`».
   - `pyproject.toml:4`: `…, Python, Swift, and Bash, …`.
-- [ ] **Step 4: run, watch pass.** Повний `PYTHONPATH=src:$LIB KCOV=$KCOV python3 -m pytest -q -p no:cacheprovider`: `2 failed` (uml), решта passed, включно з усіма `test_bash_acceptance.py`.
+- [x] **Step 4: run, watch pass.** Повний `PYTHONPATH=src:$LIB KCOV=$KCOV python3 -m pytest -q -p no:cacheprovider`: `2 failed` (uml), решта passed, включно з усіма `test_bash_acceptance.py`.
 
 ---
 
@@ -653,12 +653,12 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 **Interfaces — Consumes:** `crapper.languages.functions_in_file("bash", …)` з байтовими span'ами та `<main>` (Task 1).
 
-- [ ] **Step 1: failing tests** у `tests/test_bash.py`:
+- [x] **Step 1: failing tests** у `tests/test_bash.py`:
   - рядки й коментарі bash не мутуються (`echo "-gt && 1"`, `# -eq`);
   - вкладена функція володіє своїми місцями;
   - `-a`/`-o` не мутуються.
-- [ ] **Step 2: run, watch fail.** `PYTHONPATH=src:/home/user/crapper/src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash.py tests/test_bash_acceptance.py -k "sites"`.
-- [ ] **Step 3: implement.**
+- [x] **Step 2: run, watch fail.** `PYTHONPATH=src:/home/user/crapper/src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash.py tests/test_bash_acceptance.py -k "sites"`.
+- [x] **Step 3: implement.**
   - `sites.py`:
     - `_BASH_TEST_OPERATORS = {"-eq": "-ne", "-ne": "-eq", "-lt": "-le", "-le": "-lt", "-gt": "-ge", "-ge": "-gt", "-z": "-n", "-n": "-z"}`.
     - `_visit_bash(node, data, found)` у `_visit_leaf`, коли `language == "bash"`:
@@ -669,7 +669,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
     - Узагальнене `_visit_binary` вже обробляє `binary_expression`: `==`/`!=`, `&&`/`||`, `+ - * /`, `< <= > >=`. Для bash у `_binary_mutant` додати `if language == "bash" and token == "/": return None`, як для Go (`sites.py:167-172`). Також там додати `if language == "bash" and token == "=": return "!="`, бо `=` у `[ ]` не входить у `_BINARY`.
     - Числа `0`/`1` — наявне `_visit_constant` (вузол `number` є в `_NUMBERS`).
   - `functions.py`: `if language == "bash": return name != "<main>" and name.startswith("_")` у `is_private`.
-- [ ] **Step 4: run, watch pass.** Нові тести passed. Повний mutator `pytest -q`: 0 failed.
+- [x] **Step 4: run, watch pass.** Нові тести passed. Повний mutator `pytest -q`: 0 failed.
 
 ---
 
