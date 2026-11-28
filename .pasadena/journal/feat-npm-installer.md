@@ -42,3 +42,9 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:55 ● d8714bc fix(cli): load Node type definitions explicitly
 - 20:55 ✎ Хвиля 2: paths і fsops зелені; Ruling: tsconfig types:[node] (TS 7 не підхоплює @types/node сам) — окремий fix-коміт d8714bc
 - 20:55 ● d16b6b4 chore(plan): tick wave 2
+- 20:56 ● 4b6ecbe chore(journal): record wave 2 commits
+- 20:57 ● 03fe646 feat(cli): experimental Cursor adapter
+- 20:58 ● e37c8b0 feat(cli): Claude Code adapter
+- 20:58 ● 4475ecd feat(cli): Gemini CLI adapter
+- 20:59 ● 323c5f4 feat(cli): Codex adapter
+- 20:59 ● f3d725f feat(cli): OpenCode adapter with a generated plugin
