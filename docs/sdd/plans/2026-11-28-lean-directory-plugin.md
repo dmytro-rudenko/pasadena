@@ -46,7 +46,7 @@ Constraint check: 8 constraints, end state covered by Task 0: `A4 root unchanged
 - "`git diff main -- .claude-plugin hooks proto skills .claude` порожній" → A4 (end state)
 - "`find directory/pasadena -type f | sort` збігається з ним [переліком 3.1]" → A5 (end state, run last)
 
-- [ ] **Step 1: write the acceptance tests** — `tools/lean.acceptance.sh`, same assert style as `hooks/journal.test.sh` (`ok`/`FAIL` lines, `fails` counter, final `FAILED: N` + exit 1 or `All checks passed.`):
+- [x] **Step 1: write the acceptance tests** — `tools/lean.acceptance.sh`, same assert style as `hooks/journal.test.sh` (`ok`/`FAIL` lines, `fails` counter, final `FAILED: N` + exit 1 or `All checks passed.`):
   ```bash
   #!/usr/bin/env bash
   # Acceptance for the lean directory plugin. Run: bash tools/lean.acceptance.sh
@@ -91,7 +91,7 @@ Constraint check: 8 constraints, end state covered by Task 0: `A4 root unchanged
   echo; if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi; echo "All checks passed."
   ```
   (The heredoc-free `expected` list must have no leading spaces in the real file; the `sed` guards against indentation either way. 27 lines = spec §3.1.)
-- [ ] **Step 2: run them, watch them fail** — `bash tools/lean.acceptance.sh`, expect `FAILED: 4` (A1, A2, A3, A5 fail: nothing exists; A4 passes on arrival).
+- [x] **Step 2: run them, watch them fail** — `bash tools/lean.acceptance.sh`, expect `FAILED: 4` (A1, A2, A3, A5 fail: nothing exists; A4 passes on arrival).
 
 ### Task 1: `tools/check-lean.sh` and its self-test
 
