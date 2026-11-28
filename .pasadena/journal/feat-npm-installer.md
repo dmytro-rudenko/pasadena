@@ -3,7 +3,7 @@ branch: feat/npm-installer
 spec: docs/sdd/specs/2026-11-28-npm-installer.md
 plan: docs/sdd/plans/2026-11-28-npm-installer.md
 codex-mode: explore
-status: in-progress
+status: done
 started: 2026-11-28
 ---
 
@@ -73,3 +73,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:57 ● 7028ddb chore(marketplace): move the full plugin into plugins/pasadena (#66)
 - 21:57 ● 176633c merge: main with the plugin moved into plugins/pasadena
 - 21:58 ● bb46aa9 chore(journal): record merge commit
+- 22:25 ● c6319a5 fix(cli): whole-branch and security review findings
