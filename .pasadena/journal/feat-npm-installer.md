@@ -11,10 +11,9 @@ started: 2026-11-28
 npm-пакет `pasadena` з CLI, який ставить хуки, команди й скрипти Pasadena для кількох платформ (Claude Code, Codex, OpenCode…); скіли ставить `npx skills add dmytro-rudenko/pasadena`. Готово, коли обидва кроки на кожній підтримуваній платформі дають робочий воркфлоу.
 
 ## Now
-1. Building: хвилі 0–3 закриті, групове рев'ю 1–3 пройдено (2 раунди, fix-коміти 4727701…024d48a та останній task 9); 227 тестів пакета зелені; acceptance → `FAILED: 4` (N4–N7 чекають CLI).
+1. Building: усі хвилі закриті; `bash tools/npm-installer.acceptance.sh` → `All checks passed.` (8/8).
 2. Нічого не блокує.
-3. Далі: хвиля 4 — задача 11 (manifest, args, install, cli, README), inline через amy; перевірка `bash tools/npm-installer.acceptance.sh` → `All checks passed.`
-Для задачі 11: повідомлення ParseError містять плейсхолдери `<settings>`, `<config.toml>`, `<hooks.json>`, `pasadena.js …` — підставити справжній шлях. `removeConfig` може повернути `''` (не null) — записати як є.
+3. Далі: Finish — make-it-right, рев'ю всієї гілки + security-review, фінальний коментар у PR #65, закриття журналу, PR ready.
 
 ## Timeline
 
@@ -61,3 +60,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:09 ✎ Групове рев'ю хвиль 1–3: 10 знахідок + 3 у раунді 2, виправлено; Rulings: рядок «Plugin scripts live beside» у зведенні з журналом — свідомо; лапки в description — свідомо; parked: OpenCode-контекст без sessionID у chat.message лишається в спільній черзі
 - 21:09 ● 6412445 fix(cli): review findings for task 9, round 2
 - 21:09 ● b427edb chore(plan): tick wave 3
+- 21:10 ● e13b9cd chore(journal): record wave 3 commits
