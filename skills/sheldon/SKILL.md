@@ -68,7 +68,7 @@ Before the first question, name the path you have selected so the user can corre
   design *in chat*, and complete the shaping phase. For this path, the shaping
   outcome is the design in chat; a separate specification file and planning
   document remain outside its scope. Implementation begins after explicit user
-  approval, through `amy`: invoke it with the Skill tool, as `pasadena:amy`,
+  approval, through `amy`: invoke it with the Skill tool (`pasadena:amy` in the Claude plugin),
   before the first test or line of code, and turn the approved design into its acceptance
   tests.
 
@@ -87,7 +87,7 @@ stay the same or increase.
 
 The session-start digest names the effective Codex mode in a line such as
 `Codex mode: auto (global).`; with no such line, run `codex.sh mode get`
-beside `journal.sh`. Only `auto` is yours to resolve. An explicit `explore` or
+beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line). Only `auto` is yours to resolve. An explicit `explore` or
 `full`, global or on the branch, stays as it is and is not asked about.
 
 When the digest says `Codex mode: auto`, name the resolved mode out loud

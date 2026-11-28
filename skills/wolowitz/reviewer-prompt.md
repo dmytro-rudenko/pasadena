@@ -21,7 +21,7 @@ buys a slower review, not a safer one.
 
 ## Return two verdicts
 
-Start the report with the line `Review for pasadena:wolowitz`; it keeps the
+Start the report with the literal line `Review for pasadena:wolowitz` (the prefixed name is `pasadena:wolowitz` in the Claude plugin, `wolowitz` elsewhere); it keeps the
 controller's prompt hook quiet.
 
 **1. Spec compliance.** Does the code do what its task specified, with the

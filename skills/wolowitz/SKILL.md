@@ -90,11 +90,10 @@ never used.
 
 When the session has no Agent tool, you run the wave's tasks yourself, one at a
 time, in task order. Before the first task, invoke the `amy` skill with the
-Skill tool, as `pasadena:amy`, and take every task through her cycle. Naming amy in the text
-does not load her.
+Skill tool (`pasadena:amy` in the Claude plugin) and take every task through her cycle.
 
 The reviews in this mode are yours, on the schedule in step 4 of the wave
-loop: read the diff against the spec and the plan yourself, and say "no
+loop: read the diff against the spec and the plan, and say "no
 subagents" in the wave's PR comment.
 The rest of the loop — verify, commit, comment, close — stays the same. At
 **Finish**, you do the whole-branch review yourself over the branch diff, and
@@ -105,8 +104,8 @@ amy.
 
 ## Codex tasks
 
-`codex.sh` lives beside `journal.sh`; the session-start digest names that
-directory. On any `codex.sh` call, exit `75` means the ChatGPT plan's usage
+`codex.sh` lives beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line).
+On any `codex.sh` call, exit `75` means the ChatGPT plan's usage
 limit: tell the user in one line that Codex is off for this session.
 Exit `1` from `codex.sh review` with `codex: nothing to review` means an empty
 diff; skip the Codex review. Start every `codex.sh` call through Bash with
@@ -185,7 +184,7 @@ stays the single source of requirements:
 - interfaces and decisions from earlier waves that the task requires;
 - your resolution of any ambiguity you spotted in the task;
 - for a task agent or a test writer, the instruction to invoke the `amy` skill
-  (`pasadena:amy`) before writing a test — a subagent starts with no skills
+  (`pasadena:amy` in the Claude plugin) before writing a test — a subagent starts with no skills
   loaded, and naming amy in passing does not load her;
 - `model` and `effort` set per **Models**.
 
@@ -222,8 +221,8 @@ Overlapping write claims require a ruling and serialized execution for the
 remaining work.
 
 When the run is red and one line of the error does not show the cause, do not
-patch by guesswork: invoke the `leslie` skill with the Skill tool, as
-`pasadena:leslie`. Leslie diagnoses: she returns the root cause and the fix to
+patch by guesswork: invoke the `leslie` skill with the Skill tool
+(`pasadena:leslie` in the Claude plugin). Leslie diagnoses: she returns the root cause and the fix to
 make. The fix goes to the task's agent — a test fix through the checkpoint of
 `references/two-dispatch.md` — or through amy when you ran the task yourself —
 and the verification runs again. It counts as a round of the fix
@@ -390,7 +389,7 @@ goes unmentioned — no Out of scope or follow-ups section.
 | Situation | Required rule |
 |---|---|
 | Two tasks are candidates for one wave | Their `Writes:` sets must be disjoint. |
-| A wave contains multiple tasks | Dispatch the wave's first stage, per step 2, in one message; disjoint write sets provide safe concurrency. A task agent's green goes after Gate red, per `references/two-dispatch.md`. |
+| A wave contains multiple tasks | Dispatch the wave's first stage, per step 2, in one message. A task agent's green goes after Gate red, per `references/two-dispatch.md`. |
 | A task is ready to commit | The controller commits it, keeping access to the shared index serialized. |
 | Review finds a small issue | Return it to the agent that wrote the code or the test, or fix it yourself when you ran the task inline, so the fix receives review. |
 | A wave closes | Post its one PR comment, then start the next wave in the same session. |
@@ -398,5 +397,5 @@ goes unmentioned — no Out of scope or follow-ups section.
 | The context feels long | The code work stays in subagents and the main context holds compact reports; loop the waves and hand off only when a genuine ruling forces a stop. |
 | A resumed task appears complete | Treat the plan's checkboxes and `git log` as the authoritative record. |
 | The wave suite has already run | The reviewer uses that result and focuses on spec compliance and quality. |
-| The Agent tool is unavailable | Run the wave yourself, invoking `pasadena:amy` before the first task. |
-| Wave verification is red for an unclear reason | Invoke `pasadena:leslie` before any fix. |
+| The Agent tool is unavailable | Run the wave yourself, invoking `amy` (`pasadena:amy` in the Claude plugin) before the first task. |
+| Wave verification is red for an unclear reason | Invoke `leslie` (`pasadena:leslie` in the Claude plugin) before any fix. |

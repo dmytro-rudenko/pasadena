@@ -74,7 +74,7 @@ A simple-looking bug still has a root cause, and Phase 1 finds it quickly.
    completely rather than skimming it.
 
 In both phases, when the session-start digest says `Codex: available` (no
-digest: run `codex.sh available` beside `journal.sh` once), hand the reading
+digest: run `codex.sh available` beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line) once), hand the reading
 past two or three pinpoint lookups — where the code lives, the call chain,
 working analogues and their differences, anything you would otherwise send to
 `Explore` or a read-only fork — to `codex.sh explore <prompt-file>`,
@@ -116,7 +116,7 @@ hypothesis is tested by evidence, not by a code change.
 Run this phase yourself unless a controller invoked you; see
 `## When a controller invokes you`.
 
-1. **Invoke amy** with the Skill tool, as `pasadena:amy`, and follow her for the
+1. **Invoke amy** with the Skill tool (`pasadena:amy` in the Claude plugin) and follow her for the
    fix.
 2. **Write a test that reproduces the bug.** Watch it fail for the reason the
    hypothesis predicts. A different failure means the hypothesis is wrong;

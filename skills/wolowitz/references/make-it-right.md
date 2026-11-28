@@ -1,7 +1,7 @@
 # Make it right
 
 Runs in **Finish**, after the last wave closes and before the whole-branch,
-Codex and security reviews. `ub-tools.sh` sits beside `journal.sh`. It always
+Codex and security reviews. `ub-tools.sh` sits beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line). It always
 exits 0 and ends each run with a `<tool> exit: <code>` line.
 
 **Files.** `git diff --name-only $(git merge-base origin/<trunk> HEAD)..HEAD`,
@@ -23,7 +23,7 @@ put `<tool>: skipped (<reason>)` in the final PR comment.
    means that folder stays out of every commit. An `unchecked: N JS files`
    line goes in the final PR comment.
    The findings go to one fix wave per `references/two-dispatch.md`, through
-   `pasadena:amy` as pin, change, prove: one task agent, who invokes amy,
+   `amy` (`pasadena:amy` in the Claude plugin) as pin, change, prove: one task agent, who invokes amy,
    pins the current behaviour of every function the findings name in its
    test half; after the checkpoint, its green splits the high-CRAP functions
    and merges the duplicates under Gate green; the unchanged suite proves
@@ -37,8 +37,8 @@ put `<tool>: skipped (<reason>)` in the final PR comment.
    survivors: one task agent kills them and covers the uncovered lines in its
    test half, then, after the checkpoint, deletes the code no test can reach.
    Commit `test(<scope>): mutator survivors`. `mutator exit: 2` means the
-   baseline tests failed: invoke `pasadena:leslie` before anything else.
+   baseline tests failed: invoke `leslie` (`pasadena:leslie` in the Claude plugin) before anything else.
 3. In a session without subagents, run both fix waves yourself through
-   `pasadena:amy`.
+   `amy` (`pasadena:amy` in the Claude plugin).
 4. One round each, no loop. What remains goes in the final PR comment with its
    `file:line`. Then start the reviews.

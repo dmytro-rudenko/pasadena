@@ -50,7 +50,7 @@ Only the stated exceptions alter the TDD sequence.
 
 This section applies only when `sheldon` handed you an approved Bounded design
 with the effective Codex mode `full` — explicit, or resolved from `auto` — and
-`codex.sh available` (beside `journal.sh`) exits 0. A task agent, test writer
+`codex.sh available` (beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line)) exits 0. A task agent, test writer
 or implementer dispatched by `wolowitz` skips it: there the builder runs Codex.
 Invoked directly, with no classification, `auto` works as `explore` and this
 section does not apply.
@@ -240,12 +240,12 @@ with the test.
 | The test is complicated | The design is complicated. Simplify the interface. |
 | The test requires mocks for every dependency | The code is too coupled. Inject the dependency. |
 | The setup is enormous | Extract helpers. If it stays enormous, simplify the design. |
-| The test fails for a reason you did not predict | Stop changing code and invoke `leslie` with the Skill tool, as `pasadena:leslie`. |
+| The test fails for a reason you did not predict | Stop changing code and invoke the `leslie` skill with the Skill tool (`pasadena:leslie` in the Claude plugin). |
 
 ## Bug fixes
 
-When the cause is not yet known, invoke `leslie` with the Skill tool, as
-`pasadena:leslie`, first; the reproducing test below is leslie's Phase 4.
+When the cause is not yet known, invoke the `leslie` skill with the Skill tool
+(`pasadena:leslie` in the Claude plugin), first; the reproducing test below is leslie's Phase 4.
 
 Every bug fix begins with a test that reproduces it. Watch it fail — that
 failure proves you found the actual bug rather than a neighbouring one — then

@@ -541,6 +541,34 @@ if [ -z "$versions" ] || [ "$(wc -l <<<"$versions")" -ne 1 ]; then
 fi
 [ "$fails" -eq "$before" ] && ok "manifest versions checked"
 
+echo "skill names"
+before=$fails
+# Outside the Claude plugin a skill has no `pasadena:` prefix, so every body
+# line that names `pasadena:<name>` must also say `in the Claude plugin`.
+# Skipped: frontmatter, fenced code blocks, and the literal line below.
+name_files=()
+while IFS= read -r f; do name_files+=("$f"); done < <(find "$SKILLS" -type f -name '*.md' | sort)
+for f in "$ROOT"/.claude/commands/*.md; do
+  [ -f "$f" ] && name_files+=("$f")
+done
+[ "${#name_files[@]}" -gt 0 ] || fail "skill names: no Markdown files found to scan"
+for f in "${name_files[@]}"; do
+  rel="${f#"$ROOT"/}"
+  while IFS= read -r hit; do
+    [ -n "$hit" ] || continue
+    fail "$hit without a bare-name hint"
+  done < <(awk -v rel="$rel" '
+    FNR == 1 && $0 == "---" { fm = 1; next }
+    fm { if ($0 == "---") fm = 0; next }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    $0 == "Review for pasadena:wolowitz" { next }
+    index($0, "in the Claude plugin") { next }
+    match($0, /pasadena:[a-z][a-z-]*/) { print rel ":" FNR ": " substr($0, RSTART, RLENGTH) }
+  ' "$f")
+done
+[ "$fails" -eq "$before" ] && ok "skill names work outside the plugin"
+
 echo
 if [ "$fails" -gt 0 ]; then
   echo "FAILED: $fails"

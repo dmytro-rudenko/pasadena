@@ -85,7 +85,7 @@ Gather context deliberately, so every task carries what an implementer needs:
   wave computation keys on — so getting it exact here is what makes the parallel
   waves safe.
 - **Reuse what is already duplicated.** Run `ub-tools.sh dryer <paths>` —
-  the script sits beside `journal.sh` — on every file and folder the spec
+  the script sits beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line) — on every file and folder the spec
   says the work touches. Each pair it reports at 0.8 or above becomes an
   instruction in the task that touches it: reuse or merge `<file:lines>` and
   `<file:lines>`, do not copy them a third time. When it prints
