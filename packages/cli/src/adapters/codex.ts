@@ -13,6 +13,63 @@ function toCodex(h: HookSpec): HookSpec | null {
   return h;
 }
 
+// The lines of `text` that start a statement: not inside a multi-line string
+// ("""…""" or '''…''') and not inside a multi-line array or inline table.
+function statementLines(text: string): string[] {
+  const kept: string[] = [];
+  let open: string | null = null;
+  let depth = 0;
+  for (const line of text.split('\n')) {
+    if (open === null && depth === 0) kept.push(line);
+    let i = 0;
+    while (i < line.length) {
+      const ch = line[i];
+      if (open !== null) {
+        if (open === '"""' && ch === '\\') i += 2;
+        else if (line.startsWith(open, i)) {
+          open = null;
+          i += 3;
+        } else i++;
+      } else if (ch === '#') {
+        break;
+      } else if (line.startsWith('"""', i) || line.startsWith("'''", i)) {
+        open = line.slice(i, i + 3);
+        i += 3;
+      } else if (ch === '"' || ch === "'") {
+        // single-line string: skip to its closing quote
+        i++;
+        while (i < line.length && line[i] !== ch) i += ch === '"' && line[i] === '\\' ? 2 : 1;
+        i++;
+      } else {
+        if (ch === '[' || ch === '{') depth++;
+        else if (ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
+        i++;
+      }
+    }
+  }
+  return kept;
+}
+
+const KEY = `(?:hooks|"hooks"|'hooks')`;
+// A single-bracket table [hooks] or [hooks.<x>], a trailing comment allowed ([[hooks.<Event>]] does not match).
+const HOOKS_TABLE = new RegExp(`^\\s*\\[\\s*${KEY}\\s*(?:\\.[^\\]]*)?\\]\\s*(?:#.*)?$`);
+// A key line whose key is hooks or starts with hooks. (bare or quoted).
+const HOOKS_KEY = new RegExp(`^\\s*${KEY}\\s*(?:\\.[^=]*)?=`);
+const ANY_TABLE = /^\s*\[/;
+
+// Does the foreign text already define `hooks`: as a [hooks] / [hooks.<x>] table, or as a
+// root-level key (before any table header)? A `hooks` key under another table, such as
+// [features], is a different setting and is left alone.
+function definesHooks(foreign: string): boolean {
+  let inTable = false;
+  for (const line of statementLines(foreign)) {
+    if (HOOKS_TABLE.test(line)) return true;
+    if (ANY_TABLE.test(line)) inTable = true;
+    else if (!inTable && HOOKS_KEY.test(line)) return true;
+  }
+  return false;
+}
+
 function tomlString(s: string): string {
   return `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
@@ -33,7 +90,7 @@ export const codex: Adapter = {
 
   renderConfig(existing, scripts) {
     const foreign = replaceBlock(existing, BEGIN, END, null);
-    if (/^\s*hooks\s*=/m.test(foreign) || /^\s*\[hooks\]\s*$/m.test(foreign)) {
+    if (definesHooks(foreign)) {
       throw new ParseError(
         'cannot parse <config.toml>: hooks is defined inline; move it to [[hooks.<Event>]] tables',
       );

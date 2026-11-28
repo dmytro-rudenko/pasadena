@@ -210,6 +210,27 @@ const REFUSED: Array<[string, string]> = [
   ['indented', 'model = "o3"\n  hooks = {}\n'],
   ['plain [hooks] table', '[hooks]\n'],
   ['plain [hooks] table with surrounding whitespace', 'model = "o3"\n  [hooks]  \nfoo = 1\n'],
+  ['plain [hooks] table with a trailing comment', '[hooks] # my hooks\n'],
+  ['plain [hooks] table with spaces inside the brackets', '[ hooks ]\n'],
+  ['single-bracket [hooks.SessionStart] table', '[hooks.SessionStart]\nmatcher = "x"\n'],
+  ['single-bracket [hooks.SessionStart.hooks] table with a comment', 'model = "o3"\n[hooks.SessionStart.hooks] # mine\n'],
+  ['single-bracket table with a quoted hooks', '["hooks".SessionStart]\n'],
+  ['dotted key hooks.SessionStart', 'hooks.SessionStart = []\n'],
+  ['dotted key with spaces around the dot', 'hooks . SessionStart = []\n'],
+  ['indented dotted key', 'model = "o3"\n  hooks.SessionStart.matcher = "x"\n'],
+  ['quoted key "hooks"', '"hooks" = {}\n'],
+  ["single-quoted key 'hooks'", "'hooks' = {}\n"],
+  ['quoted dotted key "hooks".SessionStart', '"hooks".SessionStart = []\n'],
+  ['hooks line after a multi-line string has closed', 'notes = """\nx\n"""\nhooks = {}\n'],
+  ['hooks line after a one-line triple-quoted string', 'notes = """one line"""\nhooks = {}\n'],
+  ['hooks line after a literal multi-line string has closed', "notes = '''\nx\n'''\n[hooks]\n"],
+  ['hooks line after a comment that mentions triple quotes', '# """ not a string\nhooks = {}\n'],
+  ['root-level dotted key after a blank line and before any table', 'model = "o3"\n\nhooks.SessionStart = []\n\n[features]\nx = 1\n'],
+  ['root-level hooks key followed by a table', 'hooks = {}\n[features]\nx = 1\n'],
+  ['root-level hooks key after a comment line', '# my hooks\nhooks = {}\n'],
+  ['[hooks.SessionStart] table after another table', '[features]\nx = 1\n[hooks.SessionStart]\n'],
+  ['[hooks] table after an array table', '[[hooks.PreToolUse]]\nmatcher = "Bash"\n[hooks]\n'],
+  ['root-level hooks key after a multi-line array of arrays', 'matrix = [\n  [1],\n  [2],\n]\nhooks = {}\n'],
 ];
 
 for (const [label, existing] of REFUSED) {
@@ -226,6 +247,55 @@ for (const [label, existing] of REFUSED) {
 test('inline hooks outside our block still refuse when our block is present too', () => {
   const existing = `hooks = {}\n\n${codex.renderConfig(null, SCRIPTS)}`;
   assert.throws(() => codex.renderConfig(existing, SCRIPTS), ParseError);
+});
+
+const MULTILINE: Array<[string, string]> = [
+  ['basic', 'notes = """\nhooks = {}\n[hooks]\nhooks.SessionStart = []\n"hooks" = 1\n"""\n'],
+  ['literal', "notes = '''\nhooks = {}\n[hooks.SessionStart]\n'''\n"],
+  ['basic, with a comment after the opening quotes', 'notes = """ # c\nhooks = {}\n"""\n'],
+];
+
+for (const [label, existing] of MULTILINE) {
+  test(`a hooks line inside a ${label} multi-line string does not trigger the refusal`, () => {
+    const out = codex.renderConfig(existing, SCRIPTS);
+    assert.ok(out.startsWith(`${existing}\n${BEGIN}\n`));
+    assert.deepEqual(blockLines(out), EXPECTED_BLOCK);
+    assert.equal(codex.removeConfig(out), existing);
+  });
+}
+
+const UNDER_A_TABLE: Array<[string, string]> = [
+  ['[features] hooks = false', '[features]\nhooks = false\n'],
+  ['[features] hooks = false after root keys', 'model = "o3"\n\n[features]\nhooks = false\n'],
+  ['[tui] hooks = true', '[tui]\nhooks = true\n'],
+  ['[features] with a dotted hooks.x key', '[features]\nhooks.SessionStart = []\n'],
+  ['[features] with a quoted "hooks" key', '[features]\n"hooks" = false\n'],
+  ['[[hooks.PreToolUse]] with a hooks key', '[[hooks.PreToolUse]]\nhooks = 1\n'],
+  ['a table whose header is followed by a comment', '[features] # flags\nhooks = false\n'],
+  ['a dotted table [a.b]', '[a.b]\nhooks = false\n'],
+  ['a multi-line array of arrays under a table', '[features]\nmatrix = [\n  [1],\n  [2],\n]\nhooks = false\n'],
+];
+
+for (const [label, existing] of UNDER_A_TABLE) {
+  test(`hooks key under ${label} is accepted and render then remove restores the file`, () => {
+    const out = codex.renderConfig(existing, SCRIPTS);
+    assert.ok(out.startsWith(`${existing}\n${BEGIN}\n`));
+    assert.deepEqual(blockLines(out), EXPECTED_BLOCK);
+    assert.equal(codex.removeConfig(out), existing);
+  });
+}
+
+test('foreign [[hooks.<Event>]] arrays of tables with a comment or spaces are still accepted', () => {
+  const existing = '[[hooks.PreToolUse]] # mine\nmatcher = "Bash"\n[[ hooks.PreToolUse.hooks ]]\ntype = "command"\ncommand = "echo hi"\n';
+  const out = codex.renderConfig(existing, SCRIPTS);
+  assert.ok(out.startsWith(`${existing}\n${BEGIN}\n`));
+});
+
+test('tables and keys that merely start with "hooks" are accepted', () => {
+  const lookalike = 'hooks-extra = 1\n"hooks_dir" = 2\n[hooks-extra]\nx = 1\n[hookstuff]\ny = 2\n[hooks_dir.sub]\nz = 3\n';
+  const out = codex.renderConfig(lookalike, SCRIPTS);
+  assert.ok(out.startsWith(`${lookalike}\n${BEGIN}\n`));
+  assert.equal(codex.removeConfig(out), lookalike);
 });
 
 test('a hooks line inside our own block does not count, and keys that merely start with "hooks" are fine', () => {
