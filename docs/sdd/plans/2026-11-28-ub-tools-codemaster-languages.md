@@ -100,7 +100,7 @@ Tasks 1–3 файлів не ділять.
 Крок 3 Verification у spec (справжній `install` через мережу) не входить у
 тести. Його виконують вручну у Finish (див. Task 3, крок 4).
 
-- [ ] **Step 1: write the acceptance tests.**
+- [x] **Step 1: write the acceptance tests.**
 
   (а) У `hooks/ub-tools.test.sh` додай перед рядком `rm -rf "$work"` такий
   блок:
@@ -186,7 +186,7 @@ Tasks 1–3 файлів не ділять.
   [ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
   ```
 
-- [ ] **Step 2: run them, watch them fail.**
+- [x] **Step 2: run them, watch them fail.**
   - `bash hooks/ub-tools.test.sh`: остання стрічка `FAILED: <n>`, і серед
     `FAIL` є «dryer reports 7 codemaster languages in order» та «dryer fetched
     from the fork at HEAD».
