@@ -13,39 +13,60 @@ function toCodex(h: HookSpec): HookSpec | null {
   return h;
 }
 
+// Scanner state carried from line to line: the delimiter of the open multi-line
+// string, if any, and the nesting depth of arrays and inline tables.
+interface Scan { open: string | null; depth: number }
+
+// Inside a multi-line string: the index after the character or escape at i,
+// closing the string at its delimiter.
+function stepInString(line: string, i: number, s: Scan): number {
+  if (s.open === '"""' && line[i] === '\\') return i + 2;
+  if (!line.startsWith(s.open!, i)) return i + 1;
+  s.open = null;
+  return i + 3;
+}
+
+// The index after the single-line string that starts at i.
+function skipString(line: string, i: number): number {
+  const q = line[i];
+  let k = i + 1;
+  while (k < line.length && line[k] !== q) k += q === '"' && line[k] === '\\' ? 2 : 1;
+  return k + 1;
+}
+
+function nest(ch: string, depth: number): number {
+  if (ch === '[' || ch === '{') return depth + 1;
+  if (ch === ']' || ch === '}') return Math.max(0, depth - 1);
+  return depth;
+}
+
+// Outside any string: the index after the token at i; a comment ends the line.
+function stepOutside(line: string, i: number, s: Scan): number {
+  const ch = line[i];
+  if (ch === '#') return line.length;
+  const three = line.slice(i, i + 3);
+  if (three === '"""' || three === "'''") {
+    s.open = three;
+    return i + 3;
+  }
+  if (ch === '"' || ch === "'") return skipString(line, i);
+  s.depth = nest(ch, s.depth);
+  return i + 1;
+}
+
+function scanLine(line: string, s: Scan): void {
+  let i = 0;
+  while (i < line.length) i = s.open === null ? stepOutside(line, i, s) : stepInString(line, i, s);
+}
+
 // The lines of `text` that start a statement: not inside a multi-line string
 // ("""…""" or '''…''') and not inside a multi-line array or inline table.
 function statementLines(text: string): string[] {
   const kept: string[] = [];
-  let open: string | null = null;
-  let depth = 0;
+  const s: Scan = { open: null, depth: 0 };
   for (const line of text.split('\n')) {
-    if (open === null && depth === 0) kept.push(line);
-    let i = 0;
-    while (i < line.length) {
-      const ch = line[i];
-      if (open !== null) {
-        if (open === '"""' && ch === '\\') i += 2;
-        else if (line.startsWith(open, i)) {
-          open = null;
-          i += 3;
-        } else i++;
-      } else if (ch === '#') {
-        break;
-      } else if (line.startsWith('"""', i) || line.startsWith("'''", i)) {
-        open = line.slice(i, i + 3);
-        i += 3;
-      } else if (ch === '"' || ch === "'") {
-        // single-line string: skip to its closing quote
-        i++;
-        while (i < line.length && line[i] !== ch) i += ch === '"' && line[i] === '\\' ? 2 : 1;
-        i++;
-      } else {
-        if (ch === '[' || ch === '{') depth++;
-        else if (ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
-        i++;
-      }
-    }
+    if (s.open === null && s.depth === 0) kept.push(line);
+    scanLine(line, s);
   }
   return kept;
 }

@@ -59,21 +59,32 @@ function bare(line: string): string {
 // restores the original text byte for byte.
 function withoutBlocks(text: string, begin: string, end: string): string {
   let lines = splitLines(text);
-  for (;;) {
-    const i = lines.findIndex((l) => bare(l) === begin);
-    if (i === -1) return lines.join('');
-    const j = lines.findIndex((l, k) => k > i && bare(l) === end);
-    if (j === -1) return lines.join('');
+  for (let b = findBlock(lines, begin, end); b !== null; b = findBlock(lines, begin, end)) {
+    const [i, j] = b;
+    const head = lines.slice(0, i);
     const tail = lines.slice(j + 1);
-    let head = lines.slice(0, i);
-    if (tail.length === 0) {
-      if (head.length > 0 && bare(head[head.length - 1]) === '') head = head.slice(0, -1);
-      if (!lines[j].endsWith('\n') && head.length > 0) {
-        head = head.slice(0, -1).concat(head[head.length - 1].replace(/\r?\n$/, ''));
-      }
-    }
-    lines = head.concat(tail);
+    lines = (tail.length === 0 ? headBeforeLastBlock(head, lines[j]) : head).concat(tail);
   }
+  return lines.join('');
+}
+
+// The line indexes of the first complete begin…end block, or null.
+function findBlock(lines: string[], begin: string, end: string): [number, number] | null {
+  const i = lines.findIndex((l) => bare(l) === begin);
+  if (i === -1) return null;
+  const j = lines.findIndex((l, k) => k > i && bare(l) === end);
+  return j === -1 ? null : [i, j];
+}
+
+// The lines before a block that ends the text, without the blank separator line,
+// and without the last line's terminator when the block's end line has none.
+function headBeforeLastBlock(head: string[], endLine: string): string[] {
+  let out = head;
+  if (out.length > 0 && bare(out[out.length - 1]) === '') out = out.slice(0, -1);
+  if (!endLine.endsWith('\n') && out.length > 0) {
+    out = out.slice(0, -1).concat(out[out.length - 1].replace(/\r?\n$/, ''));
+  }
+  return out;
 }
 
 export function replaceBlock(text: string | null, begin: string, end: string, block: string | null): string {

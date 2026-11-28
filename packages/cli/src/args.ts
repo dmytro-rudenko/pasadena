@@ -11,46 +11,67 @@ export interface Command {
   force: boolean;
 }
 
-const COMMANDS = ['install', 'uninstall', 'status'] as const;
+type Failure = { error: string };
 
-export function parseCli(argv: string[]): Command | { error: string } {
-  let parsed;
+const COMMANDS = ['install', 'uninstall', 'status'] as const;
+const USAGE = `usage: pasadena <${COMMANDS.join('|')}> [--platform <p>[,<p>...]] [--project] [--dry-run] [--no-skills] [--force]`;
+
+function parseWith(argv: string[]) {
+  return parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: true,
+    options: {
+      platform: { type: 'string' },
+      project: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      'no-skills': { type: 'boolean' },
+      force: { type: 'boolean' },
+    },
+  });
+}
+
+type Parsed = ReturnType<typeof parseWith>;
+
+function parseOptions(argv: string[]): Parsed | Failure {
   try {
-    parsed = parseArgs({
-      args: argv,
-      allowPositionals: true,
-      strict: true,
-      options: {
-        platform: { type: 'string' },
-        project: { type: 'boolean' },
-        'dry-run': { type: 'boolean' },
-        'no-skills': { type: 'boolean' },
-        force: { type: 'boolean' },
-      },
-    });
+    return parseWith(argv);
   } catch (e) {
     return { error: (e as Error).message };
   }
-  const { values, positionals } = parsed;
-  if (positionals.length !== 1 || !(COMMANDS as readonly string[]).includes(positionals[0])) {
-    return { error: `usage: pasadena <${COMMANDS.join('|')}> [--platform <p>[,<p>...]] [--project] [--dry-run] [--no-skills] [--force]` };
+}
+
+function isCommand(positionals: string[]): boolean {
+  return positionals.length === 1 && (COMMANDS as readonly string[]).includes(positionals[0]);
+}
+
+// null when --platform is absent; aliases expand and repeats are dropped.
+function parsePlatforms(value: string | undefined): Platform[] | null | Failure {
+  if (value === undefined) return null;
+  const list: Platform[] = [];
+  for (const part of value.split(',').map((s) => s.trim())) {
+    const ps = parseAlias(part);
+    if (ps === null || part === '') return { error: `unknown platform ${part}` };
+    for (const p of ps) if (!list.includes(p)) list.push(p);
   }
-  let platforms: Platform[] | null = null;
-  if (values.platform !== undefined) {
-    const list: Platform[] = [];
-    for (const part of values.platform.split(',').map((s) => s.trim())) {
-      const ps = parseAlias(part);
-      if (ps === null || part === '') return { error: `unknown platform ${part}` };
-      for (const p of ps) if (!list.includes(p)) list.push(p);
-    }
-    platforms = list;
-  }
+  return list;
+}
+
+function flags(values: Parsed['values']): Pick<Command, 'project' | 'dryRun' | 'skills' | 'force'> {
   return {
-    cmd: positionals[0] as Command['cmd'],
-    platforms,
     project: values.project ?? false,
     dryRun: values['dry-run'] ?? false,
     skills: !(values['no-skills'] ?? false),
     force: values.force ?? false,
   };
+}
+
+export function parseCli(argv: string[]): Command | Failure {
+  const parsed = parseOptions(argv);
+  if ('error' in parsed) return parsed;
+  const { values, positionals } = parsed;
+  if (!isCommand(positionals)) return { error: USAGE };
+  const platforms = parsePlatforms(values.platform);
+  if (platforms !== null && 'error' in platforms) return platforms;
+  return { cmd: positionals[0] as Command['cmd'], platforms, ...flags(values) };
 }

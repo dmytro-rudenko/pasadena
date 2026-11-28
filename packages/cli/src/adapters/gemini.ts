@@ -35,6 +35,32 @@ function hooksOf(o: Json): Json {
   return o.hooks as Json;
 }
 
+function entryIsOurs(e: unknown): boolean {
+  return isOurs((e as Json | null)?.command);
+}
+
+function hooksList(g: unknown): unknown {
+  return g !== null && typeof g === 'object' ? (g as Json).hooks : undefined;
+}
+
+// One event's groups without our entries, or null when none of them held any.
+// A group left without hooks goes; foreign groups are returned as they are.
+function stripGroups(groups: unknown[]): unknown[] | null {
+  let touched = false;
+  const kept: unknown[] = [];
+  for (const g of groups) {
+    const list = hooksList(g);
+    if (!Array.isArray(list) || !list.some(entryIsOurs)) {
+      kept.push(g);
+      continue;
+    }
+    touched = true;
+    const rest = list.filter((e) => !entryIsOurs(e));
+    if (rest.length > 0) kept.push({ ...(g as Json), hooks: rest });
+  }
+  return touched ? kept : null;
+}
+
 // Drops our entries; a group left without hooks goes too. Foreign groups are
 // returned as they are. Returns true when anything was removed.
 function strip(hooks: Json, dropEmpty: boolean): boolean {
@@ -43,19 +69,8 @@ function strip(hooks: Json, dropEmpty: boolean): boolean {
     if (!Array.isArray(groups)) {
       throw new ParseError(`cannot parse ${CONFIG}: "hooks.${event}" must be an array`);
     }
-    let touched = false;
-    const kept: unknown[] = [];
-    for (const g of groups) {
-      const list = g !== null && typeof g === 'object' ? (g as Json).hooks : undefined;
-      if (!Array.isArray(list) || !list.some((e) => isOurs((e as Json | null)?.command))) {
-        kept.push(g);
-        continue;
-      }
-      touched = true;
-      const rest = list.filter((e) => !isOurs((e as Json | null)?.command));
-      if (rest.length > 0) kept.push({ ...(g as Json), hooks: rest });
-    }
-    if (!touched) continue;
+    const kept = stripGroups(groups);
+    if (kept === null) continue;
     changed = true;
     if (kept.length === 0 && dropEmpty) delete hooks[event];
     else hooks[event] = kept;

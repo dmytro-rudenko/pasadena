@@ -10,6 +10,17 @@ function isObject(v: unknown): v is Json {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
+// One group with our entries removed: `kept` holds the group as it was when none
+// of it is ours, a copy with its foreign entries when it is mixed, and nothing
+// when all of it is ours. A group that is not an object with a hooks array is kept.
+function groupWithoutOurs(group: unknown): { kept: unknown[]; removed: number } {
+  if (!isObject(group) || !Array.isArray(group.hooks)) return { kept: [group], removed: 0 };
+  const foreign = group.hooks.filter((h) => !(isObject(h) && isOurs(h.command)));
+  const removed = group.hooks.length - foreign.length;
+  if (removed === 0) return { kept: [group], removed };
+  return { kept: foreign.length > 0 ? [{ ...group, hooks: foreign }] : [], removed };
+}
+
 // Removes our entries from every event. A group whose hooks are all ours goes
 // away, a mixed group keeps its foreign entries, and an event array we emptied
 // goes away. Everything else is returned as it was. `removed` counts our entries.
@@ -20,14 +31,9 @@ function withoutOurs(hooks: Json): { hooks: Json; removed: number } {
     if (!Array.isArray(groups)) throw new ParseError(`cannot parse ${SETTINGS}: "hooks.${event}" is not an array`);
     const kept: unknown[] = [];
     for (const group of groups) {
-      if (!isObject(group) || !Array.isArray(group.hooks)) {
-        kept.push(group);
-        continue;
-      }
-      const foreign = group.hooks.filter((h) => !(isObject(h) && isOurs(h.command)));
-      removed += group.hooks.length - foreign.length;
-      if (foreign.length === group.hooks.length) kept.push(group);
-      else if (foreign.length > 0) kept.push({ ...group, hooks: foreign });
+      const g = groupWithoutOurs(group);
+      kept.push(...g.kept);
+      removed += g.removed;
     }
     if (kept.length > 0 || groups.length === 0) out[event] = kept;
   }
