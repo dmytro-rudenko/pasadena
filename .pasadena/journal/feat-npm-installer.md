@@ -21,3 +21,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 19:37 ✎ codex-mode: explore
 - 19:37 ✎ Задача B: shaping почато; скіли — через npx skills, наш CLI — хуки/команди/скрипти; гілка feat/npm-installer
 - 19:51 ✎ Специфікацію задачі B узгоджено: спайк підтвердив Codex/Gemini/OpenCode, Cursor experimental; CLI запускає npx skills add з прив'язкою до тегу
+- 19:51 ● 25c117e docs(spec): multi-platform npm installer for hooks, commands and scripts
