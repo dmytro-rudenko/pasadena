@@ -44,7 +44,7 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
 **Executor:** claude
 **Covers:** spec §6 items 1–8 (N1–N8 below).
 
-- [ ] **Step 1: write the acceptance tests** — `tools/npm-installer.acceptance.sh`, same style as `tools/lean.acceptance.sh` on PR #64 / `hooks/journal.test.sh` (`ok`/`FAIL`, `fails` counter, `FAILED: N` + exit 1, else `All checks passed.`). `ROOT` = repo root from `$(dirname "$0")/..`. CLI caches outside the repo: `CACHE="${PASADENA_ACCEPT_CACHE:-$HOME/.cache/pasadena-accept}"`; `npm install --prefix "$CACHE" --no-save @openai/codex@0.172.0 opencode-ai@1.19.6 >/dev/null 2>&1` once (skip if present). Checks:
+- [x] **Step 1: write the acceptance tests** — `tools/npm-installer.acceptance.sh`, same style as `tools/lean.acceptance.sh` on PR #64 / `hooks/journal.test.sh` (`ok`/`FAIL`, `fails` counter, `FAILED: N` + exit 1, else `All checks passed.`). `ROOT` = repo root from `$(dirname "$0")/..`. CLI caches outside the repo: `CACHE="${PASADENA_ACCEPT_CACHE:-$HOME/.cache/pasadena-accept}"`; `npm install --prefix "$CACHE" --no-save @openai/codex@0.172.0 opencode-ai@1.19.6 >/dev/null 2>&1` once (skip if present). Checks:
   - N1 `npm --prefix packages/cli ci && npm --prefix packages/cli test` exits 0.
   - N2 `bash hooks/journal.test.sh && bash hooks/nudge.test.sh && bash hooks/reuse.test.sh && bash hooks/sync.test.sh` exit 0.
   - N3 `bash skills/skills.test.sh` exits 0.
@@ -54,7 +54,7 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
   - N7 `npm --prefix packages/cli pack --dry-run --json` → `.[0].files[].path` contains `dist/cli.js`, `assets/hooks/journal.sh`, `assets/proto/start.sh`, `assets/commands/bazinga.md`, `assets/commands/issue.md`, `README.md`; none matching `^(src|test)/`, `\.test\.sh$`, nor `assets/commands/codex-mode.md`.
   - N8 (run last) `git -C "$ROOT" status --porcelain --untracked-files=all | grep -E '(^|/)node_modules/|packages/cli/(dist|assets)/|\.tgz$'` prints nothing.
   Each temp dir removed with `trap`.
-- [ ] **Step 2: run them, watch them fail** — `bash tools/npm-installer.acceptance.sh`, expect `FAILED: 5`: N1, N4, N5, N6, N7 fail because `packages/cli` does not exist. N2, N3 (the new skill-name rule arrives with Task 5) and N8 pass on arrival.
+- [x] **Step 2: run them, watch them fail** — `bash tools/npm-installer.acceptance.sh`, expect `FAILED: 5`: N1, N4, N5, N6, N7 fail because `packages/cli` does not exist. N2, N3 (the new skill-name rule arrives with Task 5) and N8 pass on arrival.
 
 ### Task 1: package scaffold and shared types
 

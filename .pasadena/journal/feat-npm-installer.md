@@ -11,10 +11,10 @@ started: 2026-11-28
 npm-пакет `pasadena` з CLI, який ставить хуки, команди й скрипти Pasadena для кількох платформ (Claude Code, Codex, OpenCode…); скіли ставить `npx skills add dmytro-rudenko/pasadena`. Готово, коли обидва кроки на кожній підтримуваній платформі дають робочий воркфлоу.
 
 ## Now
-1. Building: план `docs/sdd/plans/2026-11-28-npm-installer.md` схвалено, 12 задач у 5 хвилях (0 → 1,4,5 → 2,3 → 6–10 → 11).
-2. Ще нічого не реалізовано.
-3. Далі: Wave 0 — `tools/npm-installer.acceptance.sh`, `bash tools/npm-installer.acceptance.sh` → `FAILED: 5`.
-Зберегти без змін: поведінку `hooks/*.sh` без `PASADENA_PLATFORM` (усі наявні тести).
+1. Building: хвиля 0 закрита; `bash tools/npm-installer.acceptance.sh` → `FAILED: 5` (N2, N3, N8 зелені).
+2. Нічого не блокує.
+3. Далі: хвиля 1 — задачі 1 (scaffold `packages/cli`), 4 (`hooks/emit.sh`), 5 (імена скілів) паралельно.
+Зберегти без змін: поведінку `hooks/*.sh` без `PASADENA_PLATFORM`.
 
 ## Timeline
 
@@ -25,3 +25,5 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 19:51 ● 25c117e docs(spec): multi-platform npm installer for hooks, commands and scripts
 - 19:51 ● 5c27b2c chore(journal): record spec commit
 - 19:56 ⏸ pause · exit · HEAD=5c27b2c
+- 20:43 ✎ План задачі B схвалено: 12 задач, 5 хвиль; стадія building
+- 20:43 ● 1f0fd18 docs(plan): npm installer implementation plan
