@@ -6,7 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { run } from '../src/install.ts';
+import { readCommands, run } from '../src/install.ts';
 import { resolvePaths } from '../src/paths.ts';
 import { hookCommand } from '../src/hooks.ts';
 import { PLATFORMS } from '../src/types.ts';
@@ -384,4 +384,257 @@ test('no --platform on a TTY: numbered choice via ask', async () => {
   assert.ok(existsSync(t.paths('gemini').config));
   assert.ok(!existsSync(t.paths('codex').config));
   assert.deepEqual(manifest(t).map((e) => e.platform).sort(), ['claude', 'gemini']);
+});
+
+// ---------- pinned behaviour: choose ----------
+
+test('no --platform on a TTY: the prompt lists the platforms by number', async () => {
+  const t = setup();
+  t.state.isTTY = true;
+  t.state.answer = '2';
+  assert.equal(await run(cmd({ platforms: null, skills: false }), t.deps()), 0, t.lines.join('\n'));
+  assert.deepEqual(t.asked, [
+    'Platforms:\n  1) claude\n  2) codex\n  3) gemini\n  4) opencode\n  5) cursor\nChoose by number, comma-separated: ',
+  ]);
+});
+
+test('no --platform on a TTY: blank items and repeats are dropped', async () => {
+  const t = setup();
+  t.state.isTTY = true;
+  t.state.answer = ' 2, ,2,';
+  assert.equal(await run(cmd({ platforms: null, skills: false }), t.deps()), 0, t.lines.join('\n'));
+  assert.deepEqual(manifest(t).map((e) => e.platform), ['codex']);
+  assert.equal(t.lines.filter((l) => l === '✓ codex').length, 1, t.lines.join('\n'));
+});
+
+for (const answer of ['', ' , ', '0', '6', 'x', '1.5', '1,9']) {
+  test(`no --platform on a TTY: answer ${JSON.stringify(answer)} is an invalid choice, exit 2, nothing written`, async () => {
+    const t = setup();
+    t.state.isTTY = true;
+    t.state.answer = answer;
+    assert.equal(await run(cmd({ platforms: null }), t.deps()), 2);
+    assert.deepEqual(t.lines, ['invalid choice; --platform is required']);
+    assert.deepEqual(t.calls, []);
+    assert.deepEqual(walk(t.home), []);
+  });
+}
+
+// ---------- pinned behaviour: install ----------
+
+test('--dry-run over an existing install says would modify for the scripts dir and the command files', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  const before = snapshot(t.home);
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ platforms: ['claude'], dryRun: true }), t.deps()), 0, t.lines.join('\n'));
+  const ps = t.paths('claude');
+  assert.equal(t.lines[0], `would modify ${ps.scripts}`);
+  assert.ok(t.lines.includes(`would modify ${ps.config}`), t.lines.join('\n'));
+  assert.ok(t.lines.includes(`would modify ${join(ps.commandsDir!, 'bazinga.md')}`), t.lines.join('\n'));
+  assert.ok(t.lines.includes(`would modify ${join(ps.commandsDir!, 'issue.md')}`), t.lines.join('\n'));
+  assert.ok(!t.lines.some((l) => l.startsWith('    + ')), 'no added lines when the hooks are already in place');
+  assert.deepEqual(snapshot(t.home), before);
+});
+
+test('--dry-run on a fresh home says would create and lists the added hook lines', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['cursor'], dryRun: true }), t.deps()), 0, t.lines.join('\n'));
+  const ps = t.paths('cursor');
+  assert.equal(t.lines[0], `would create ${ps.scripts}`);
+  assert.equal(t.lines[1], `would create ${ps.config}`);
+  const added = t.lines.filter((l) => l.startsWith('    + '));
+  assert.ok(added.length > 0 && added.every((l) => l.includes('PASADENA_PLATFORM=cursor')), t.lines.join('\n'));
+  assert.ok(t.lines.includes(`would run npx ${[...SKILLS_ADD, '-a', 'cursor', '-g'].join(' ')}`), t.lines.join('\n'));
+});
+
+test('a write failure for one platform: message, exit 1, no manifest entry, other platforms installed', async () => {
+  const t = setup();
+  mkdirSync(join(t.home, '.claude'), { recursive: true });
+  writeFileSync(join(t.home, '.claude', 'commands'), 'not a directory\n');
+  const code = await run(cmd({ platforms: ['claude', 'gemini'], skills: false }), t.deps());
+  assert.equal(code, 1);
+  assert.ok(t.lines.some((l) => l.startsWith('cannot write for claude: ')), t.lines.join('\n'));
+  assert.ok(!t.lines.includes('✓ claude'), t.lines.join('\n'));
+  assert.ok(t.lines.includes('✓ gemini'), t.lines.join('\n'));
+  assert.deepEqual(manifest(t).map((e) => e.platform), ['gemini']);
+});
+
+test('scripts copy: nested asset dirs are copied, only .sh files made executable, a missing proto dir is skipped', async () => {
+  const t = setup();
+  rmSync(join(t.assets, 'proto'), { recursive: true });
+  mkdirSync(join(t.assets, 'hooks', 'lib'), { recursive: true });
+  writeFileSync(join(t.assets, 'hooks', 'lib', 'util.sh'), '#!/usr/bin/env bash\n');
+  writeFileSync(join(t.assets, 'hooks', 'lib', 'data.txt'), 'data\n');
+  assert.equal(await run(cmd({ platforms: ['cursor'], skills: false }), t.deps()), 0, t.lines.join('\n'));
+  const scripts = t.paths('cursor').scripts;
+  assert.equal(readFileSync(join(scripts, 'hooks', 'lib', 'data.txt'), 'utf8'), 'data\n');
+  assert.ok((statSync(join(scripts, 'hooks', 'lib', 'util.sh')).mode & 0o111) !== 0, 'nested .sh not executable');
+  assert.equal(statSync(join(scripts, 'hooks', 'lib', 'data.txt')).mode & 0o111, 0, 'non-.sh file made executable');
+  assert.ok(!existsSync(join(scripts, 'proto')), 'proto dir created without assets');
+});
+
+// ---------- pinned behaviour: readCommands / unquote ----------
+
+function commandsDir(files: Record<string, string>): string {
+  const dir = mkdtempSync(join(tmpdir(), 'pasadena commands-'));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  return dir;
+}
+
+test('readCommands: the fake sources parse into the expected commands', () => {
+  assert.deepEqual(readCommands(commandsDir({ 'bazinga.md': BAZINGA_MD, 'issue.md': ISSUE_MD })), SRC);
+});
+
+test('readCommands: a missing file is skipped', () => {
+  assert.deepEqual(readCommands(commandsDir({ 'issue.md': ISSUE_MD })), [SRC[1]]);
+});
+
+test('readCommands: a file without frontmatter is all body, with an empty description', () => {
+  const text = 'just a body\n---\nnot frontmatter\n';
+  assert.deepEqual(readCommands(commandsDir({ 'bazinga.md': text })), [{ name: 'bazinga', description: '', body: text }]);
+});
+
+test('readCommands: frontmatter without description gives an empty one and no argumentHint key', () => {
+  const [c] = readCommands(commandsDir({ 'issue.md': '---\nallowed-tools: Bash\n---\nbody\n' }));
+  assert.deepEqual(c, { name: 'issue', description: '', body: 'body\n' });
+  assert.ok(!('argumentHint' in c));
+});
+
+test('readCommands: CRLF frontmatter is parsed', () => {
+  const [c] = readCommands(commandsDir({ 'issue.md': '---\r\ndescription: d\r\nargument-hint: <n>\r\n---\r\nbody\r\n' }));
+  assert.deepEqual(c, { name: 'issue', description: 'd', argumentHint: '<n>', body: 'body\r\n' });
+});
+
+const UNQUOTED: Array<[string, string]> = [
+  ['plain', 'plain'],
+  ['"json \\"quoted\\" \\u0041"', 'json "quoted" A'],
+  ['"bad \\q escape"', 'bad \\q escape'],
+  ["'it''s single'", "it's single"],
+  ["''", ''],
+  ['""', ''],
+  ['"', '"'],
+  ["'", "'"],
+  ['"open', '"open'],
+  ["'open", "'open"],
+  ['  spaced  ', 'spaced'],
+];
+
+for (const [raw, want] of UNQUOTED) {
+  test(`readCommands: frontmatter value ${raw} reads as ${JSON.stringify(want)}`, () => {
+    const [c] = readCommands(commandsDir({ 'bazinga.md': `---\ndescription: ${raw}\n---\nbody\n` }));
+    assert.equal(c.description, want);
+  });
+}
+
+// ---------- pinned behaviour: uninstall ----------
+
+test('uninstall of a platform never installed: exit 0, foreign config untouched, skills hint', async () => {
+  const t = setup();
+  const toml = t.paths('codex').config;
+  mkdirSync(join(t.home, '.codex'), { recursive: true });
+  writeFileSync(toml, 'model = "o3"\n');
+  const code = await run(cmd({ cmd: 'uninstall', platforms: ['codex'] }), t.deps());
+  assert.equal(code, 0, t.lines.join('\n'));
+  assert.equal(readFileSync(toml, 'utf8'), 'model = "o3"\n');
+  assert.deepEqual(t.lines, [
+    '✓ removed codex',
+    'skills are not removed; to remove them run: npx skills remove -a codex -g',
+  ]);
+  assert.ok(!existsSync(t.paths('codex').manifest));
+});
+
+test('uninstall when a config no longer parses: message, file untouched, entry and commands kept, exit 1', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude', 'gemini'], skills: false }), t.deps()), 0);
+  const ps = t.paths('claude');
+  writeFileSync(ps.config, '{ broken\n');
+  t.lines.length = 0;
+  const code = await run(cmd({ cmd: 'uninstall', platforms: ['claude', 'gemini'] }), t.deps());
+  assert.equal(code, 1);
+  assert.ok(t.lines.some((l) => l.startsWith(`cannot parse ${ps.config}: `)), t.lines.join('\n'));
+  assert.ok(!t.lines.includes('✓ removed claude'), t.lines.join('\n'));
+  assert.ok(t.lines.includes('✓ removed gemini'), t.lines.join('\n'));
+  assert.equal(readFileSync(ps.config, 'utf8'), '{ broken\n');
+  assert.ok(existsSync(join(ps.commandsDir!, 'bazinga.md')));
+  assert.ok(!existsSync(t.paths('gemini').config));
+  assert.deepEqual(manifest(t).map((e) => e.platform), ['claude']);
+  assert.ok(existsSync(join(ps.scripts, 'hooks', 'journal.sh')), 'scripts kept while claude is still recorded');
+});
+
+test('uninstall of the last entry removes the manifest but keeps a data dir that holds other files', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  const ps = t.paths('claude');
+  writeFileSync(join(ps.data, 'notes.txt'), 'mine\n');
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['claude'] }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(!existsSync(ps.manifest));
+  assert.ok(!existsSync(ps.scripts));
+  assert.equal(readFileSync(join(ps.data, 'notes.txt'), 'utf8'), 'mine\n');
+});
+
+test('uninstall of the last entry removes an emptied data dir', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['claude'] }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(!existsSync(t.paths('claude').data));
+});
+
+test('uninstall --project removes only the project entry and prints the hint without -g', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.equal(await run(cmd({ platforms: ['claude'], project: true, skills: false }), t.deps()), 0);
+  const local = t.paths('claude', { kind: 'project', dir: t.cwd });
+  assert.ok(existsSync(local.config));
+  t.lines.length = 0;
+  const code = await run(cmd({ cmd: 'uninstall', platforms: ['claude'], project: true }), t.deps());
+  assert.equal(code, 0, t.lines.join('\n'));
+  assert.deepEqual(t.lines, [
+    '✓ removed claude',
+    'skills are not removed; to remove them run: npx skills remove -a claude-code',
+  ]);
+  assert.ok(!existsSync(local.config));
+  assert.ok(!existsSync(join(local.commandsDir!, 'bazinga.md')));
+  assert.ok(existsSync(t.paths('claude').config), 'global config removed by a project uninstall');
+  const m = manifest(t);
+  assert.deepEqual(m.map((e) => [e.platform, e.scope]), [['claude', 'global']]);
+});
+
+test('uninstall of an entry with no recorded configs falls back to the platform config path', async () => {
+  const t = setup();
+  const ps = t.paths('claude');
+  mkdirSync(join(t.home, '.claude'), { recursive: true });
+  writeFileSync(ps.config, claude.renderConfig(null, ps.scripts));
+  mkdirSync(ps.data, { recursive: true });
+  writeFileSync(ps.manifest, JSON.stringify([
+    { platform: 'claude', scope: 'global', projectDir: null, version: VERSION, files: [], configs: [] },
+  ]));
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['claude'] }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(!existsSync(ps.config), 'config with only our hooks still present');
+  assert.ok(!existsSync(ps.manifest));
+});
+
+// ---------- pinned behaviour: status ----------
+
+test('status with no manifest: one line, exit 0', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ cmd: 'status', platforms: null }), t.deps()), 0);
+  assert.deepEqual(t.lines, ['no pasadena installs recorded']);
+});
+
+test('status reports a missing scripts dir, a missing command file and an unparsable config, exit 0', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude', 'gemini'], skills: false }), t.deps()), 0);
+  const c = t.paths('claude');
+  const g = t.paths('gemini');
+  rmSync(c.scripts, { recursive: true });
+  rmSync(join(c.commandsDir!, 'issue.md'));
+  writeFileSync(g.config, '{ broken\n');
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'status', platforms: null }), t.deps()), 0);
+  assert.deepEqual(t.lines, [
+    `claude global ${VERSION} missing ${c.scripts}`,
+    `claude global ${VERSION} missing ${join(c.commandsDir!, 'issue.md')}`,
+    `gemini global ${VERSION} missing ${g.scripts}`,
+    `gemini global ${VERSION} missing ${g.config}`,
+  ]);
 });

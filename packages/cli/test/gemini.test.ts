@@ -279,3 +279,29 @@ test('renderCommands escapes quotes and backslashes in the description', () => {
   assert.ok(file.content.includes('description = "Say \\"hi\\" to C:\\\\dev"\n'));
   assert.ok(file.content.includes('Run {{args}} now, then {{args}}.'));
 });
+
+for (const hooks of [null, [], 'x', 3]) {
+  test(`"hooks": ${JSON.stringify(hooks)} is not an object: render and remove throw ParseError`, () => {
+    const existing = JSON.stringify({ hooks });
+    for (const call of [() => gemini.renderConfig(existing, SCRIPTS), () => gemini.removeConfig(existing)]) {
+      assert.throws(call, (e: unknown) => {
+        assert.ok(e instanceof ParseError);
+        assert.equal((e as Error).message, 'cannot parse <settings>: "hooks" must be an object');
+        return true;
+      });
+    }
+  });
+}
+
+test('groups that are not objects, or have no hooks array, are kept as they are by render and remove', () => {
+  const odd = [null, 'raw', 7, { matcher: 'x' }, { hooks: 'no' }];
+  const existing = JSON.stringify({ hooks: { AfterTool: odd } });
+  const rendered = gemini.renderConfig(existing, SCRIPTS);
+  assert.deepEqual((parse(rendered).hooks!.AfterTool as unknown[]).slice(0, 5), odd);
+  assert.deepEqual(parse(gemini.removeConfig(rendered)!), { hooks: { AfterTool: odd } });
+});
+
+test('removeConfig drops an event that held only our groups, even one that was [] before render', () => {
+  const rendered = gemini.renderConfig(JSON.stringify({ hooks: { AfterTool: [] } }), SCRIPTS);
+  assert.equal(gemini.removeConfig(rendered), null);
+});

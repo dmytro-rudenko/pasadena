@@ -367,3 +367,22 @@ test('codex doctor loads a config whose scripts path needs escaping', { skip: !e
   const loaded = codexConfigLoad(codex.renderConfig('model = "o3"\n', '/tmp/we"ird\\dir'));
   assert.deepEqual(loaded, { status: 'ok', parse: 'ok', model: 'o3' });
 });
+
+test('an escaped quote inside a one-line basic string does not end it, so a root hooks key after it still refuses', () => {
+  assert.throws(() => codex.renderConfig('a = "\\"{"\nhooks = {}\n', SCRIPTS), ParseError);
+});
+
+test('an escaped quote inside a multi-line basic string does not close it, so a hooks line inside is accepted', () => {
+  const existing = 'notes = """\n\\"""\nhooks = {}\n"""\n';
+  const out = codex.renderConfig(existing, SCRIPTS);
+  assert.ok(out.startsWith(`${existing}\n${BEGIN}\n`));
+  assert.equal(codex.removeConfig(out), existing);
+});
+
+test('a backslash in a literal string escapes nothing, so a root hooks key after it still refuses', () => {
+  assert.throws(() => codex.renderConfig("a = ['\\']\nhooks = {}\n", SCRIPTS), ParseError);
+});
+
+test('a closing bracket never takes the nesting depth below zero', () => {
+  assert.throws(() => codex.renderConfig('a = ]\nhooks = {}\n', SCRIPTS), ParseError);
+});

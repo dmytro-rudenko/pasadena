@@ -286,3 +286,28 @@ test('renderMarkdownCommand with argumentHint on but no hint on the command omit
     '---\ndescription: "Take a GitHub issue into work through the Pasadena workflow"\n---\n' + ISSUE.body,
   );
 });
+
+test('a group that is not an object, or has no hooks array, is kept as it is by render and remove', () => {
+  const odd = ['raw', null, { matcher: 'Edit' }, { hooks: 'not an array' }];
+  const existing = stringifyJson({ hooks: { PostToolUse: odd } });
+  const rendered = claude.renderConfig(existing, SCRIPTS);
+  assert.deepEqual(parse(rendered).hooks!.PostToolUse.slice(0, 4), odd);
+  assert.equal(claude.removeConfig(rendered), existing);
+});
+
+for (const hooks of [[], 'x', 3, true]) {
+  test(`"hooks": ${JSON.stringify(hooks)} is not an object: render and remove throw ParseError`, () => {
+    const existing = JSON.stringify({ hooks });
+    for (const call of [() => claude.renderConfig(existing, SCRIPTS), () => claude.removeConfig(existing)]) {
+      assert.throws(call, (e: unknown) => {
+        assert.ok(e instanceof ParseError);
+        assert.equal((e as Error).message, 'cannot parse <settings>: "hooks" is not an object');
+        return true;
+      });
+    }
+  });
+}
+
+test('"hooks": null renders like no hooks at all', () => {
+  assert.equal(claude.renderConfig('{"hooks":null}', SCRIPTS), claude.renderConfig(null, SCRIPTS));
+});
