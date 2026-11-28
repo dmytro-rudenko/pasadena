@@ -209,7 +209,8 @@ $notes"
   ctx="$ctx
 
 Continue from \"Now\". Update that section at phase boundaries and before pausing — skill raj.
-Record what happened at each stage boundary: bash \"$0\" note \"<one line>\"$(codex_suffix)"
+Record what happened at each stage boundary: bash \"$0\" note \"<one line>\"
+Plugin scripts live beside \`$0\`.$(codex_suffix)"
 
   # startup/resume/clear — a new session. compact/fork — same session, no second start line.
   case "$(jf '.source')" in

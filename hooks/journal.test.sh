@@ -359,6 +359,19 @@ ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
 assert_empty "$(grep 'Artifacts' <<<"$ctx")" "no artifacts, no artifacts block"
 rm -rf "$d"
 
+echo "== Plugin scripts path in the digest =="
+
+d="$(setup_repo)"
+git -C "$d" checkout -q -b feat/x
+make_journal "$d" "feat-x"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Plugin scripts live beside \`$HOOK\`." "journal: digest names the plugin scripts path"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PASADENA_PLATFORM=gemini bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Plugin scripts live beside \`$HOOK\`." "journal, gemini: digest names the plugin scripts path"
+rm -rf "$d"
+
 echo "== Codex availability in the digest =="
 
 fakebin="$(mktemp -d)"
