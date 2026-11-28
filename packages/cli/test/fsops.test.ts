@@ -1,0 +1,154 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  readOptional,
+  writeAtomic,
+  removeIfExists,
+  parseJsonObject,
+  stringifyJson,
+  replaceBlock,
+} from '../src/fsops.ts';
+import { ParseError } from '../src/types.ts';
+
+function withTmp(fn: (dir: string) => void): void {
+  const dir = mkdtempSync(join(tmpdir(), 'pasadena-'));
+  try {
+    fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const BEGIN = '# >>> pasadena >>>';
+const END = '# <<< pasadena <<<';
+
+test('readOptional returns null for a missing file and the text for an existing one', () => {
+  withTmp((dir) => {
+    assert.equal(readOptional(join(dir, 'missing.json')), null);
+    writeFileSync(join(dir, 'there.json'), 'héllo\n');
+    assert.equal(readOptional(join(dir, 'there.json')), 'héllo\n');
+  });
+});
+
+test('writeAtomic creates nested directories, writes the content, and leaves no .pasadena.tmp', () => {
+  withTmp((dir) => {
+    const target = join(dir, 'a', 'b', 'c', 'settings.json');
+    writeAtomic(target, '{"x":1}\n');
+    assert.equal(readFileSync(target, 'utf8'), '{"x":1}\n');
+    assert.deepEqual(readdirSync(join(dir, 'a', 'b', 'c')), ['settings.json']);
+    assert.equal(existsSync(target + '.pasadena.tmp'), false);
+  });
+});
+
+test('writeAtomic replaces an existing file wholesale', () => {
+  withTmp((dir) => {
+    const target = join(dir, 'f.txt');
+    writeFileSync(target, 'old content that is longer\n');
+    writeAtomic(target, 'new\n');
+    assert.equal(readFileSync(target, 'utf8'), 'new\n');
+    assert.deepEqual(readdirSync(dir), ['f.txt']);
+  });
+});
+
+test('removeIfExists deletes an existing file and ignores a missing one', () => {
+  withTmp((dir) => {
+    const target = join(dir, 'sub', 'f.txt');
+    mkdirSync(join(dir, 'sub'));
+    writeFileSync(target, 'x');
+    removeIfExists(target);
+    assert.equal(existsSync(target), false);
+    assert.doesNotThrow(() => removeIfExists(target));
+  });
+});
+
+test('parseJsonObject parses a plain object', () => {
+  assert.deepEqual(parseJsonObject('{"a":1}', '/p/settings.json'), { a: 1 });
+});
+
+test('parseJsonObject maps null and the empty string to an empty object', () => {
+  assert.deepEqual(parseJsonObject(null, '/p/settings.json'), {});
+  assert.deepEqual(parseJsonObject('', '/p/settings.json'), {});
+});
+
+function parseErrorFor(text: string, path: string): ParseError {
+  try {
+    parseJsonObject(text, path);
+  } catch (e) {
+    assert.ok(e instanceof ParseError, `expected ParseError, got ${String(e)}`);
+    return e;
+  }
+  assert.fail(`expected parseJsonObject(${JSON.stringify(text)}) to throw`);
+}
+
+test('parseJsonObject rejects JSONC line comments with ParseError "cannot parse <path>"', () => {
+  const e = parseErrorFor('// c\n{}', '/p/settings.json');
+  assert.ok(e.message.startsWith('cannot parse /p/settings.json: '), e.message);
+  assert.ok(e.message.length > 'cannot parse /p/settings.json: '.length, 'reason is included');
+});
+
+test('parseJsonObject rejects JSONC block comments with ParseError', () => {
+  const e = parseErrorFor('{ /* c */ "a": 1 }', '/p/settings.json');
+  assert.ok(e.message.startsWith('cannot parse /p/settings.json: '), e.message);
+});
+
+test('parseJsonObject rejects trailing commas with ParseError', () => {
+  const e = parseErrorFor('{"a":1,}', '/p/settings.json');
+  assert.ok(e.message.startsWith('cannot parse /p/settings.json: '), e.message);
+  const e2 = parseErrorFor('{"a":[1,2,],"b":2}', '/q/x.json');
+  assert.ok(e2.message.startsWith('cannot parse /q/x.json: '), e2.message);
+});
+
+test('parseJsonObject rejects non-object JSON (array, scalar, null literal) with ParseError', () => {
+  for (const text of ['[1]', '5', '"s"', 'null']) {
+    const e = parseErrorFor(text, '/p/settings.json');
+    assert.ok(e.message.startsWith('cannot parse /p/settings.json: '), `${text}: ${e.message}`);
+  }
+});
+
+test('stringifyJson indents with two spaces and ends with one newline', () => {
+  assert.equal(stringifyJson({ a: 1, b: [2] }), '{\n  "a": 1,\n  "b": [\n    2\n  ]\n}\n');
+});
+
+test('replaceBlock inserts a block into null text', () => {
+  assert.equal(replaceBlock(null, BEGIN, END, 'x = 1'), `${BEGIN}\nx = 1\n${END}\n`);
+});
+
+test('replaceBlock appends to existing text, separated by one blank line', () => {
+  assert.equal(
+    replaceBlock('a = 1\n', BEGIN, END, 'x = 1'),
+    `a = 1\n\n${BEGIN}\nx = 1\n${END}\n`,
+  );
+});
+
+test('replaceBlock replaces an existing block and is idempotent', () => {
+  const once = replaceBlock('a = 1\n', BEGIN, END, 'x = 1');
+  const twice = replaceBlock(once, BEGIN, END, 'x = 1');
+  assert.equal(twice, once);
+
+  const changed = replaceBlock(once, BEGIN, END, 'x = 2');
+  assert.equal(changed, `a = 1\n\n${BEGIN}\nx = 2\n${END}\n`);
+  assert.equal(changed.split(BEGIN).length - 1, 1, 'exactly one block');
+});
+
+test('replaceBlock with a null block removes ours and leaves foreign text byte-identical', () => {
+  const foreign = 'a = 1\n[tools]\nb = "two"\n';
+  const installed = replaceBlock(foreign, BEGIN, END, 'x = 1');
+  assert.equal(replaceBlock(installed, BEGIN, END, null), foreign);
+});
+
+test('replaceBlock removal keeps foreign lines on both sides of a block', () => {
+  const text = `a = 1\n\n${BEGIN}\nx = 1\n${END}\nb = 2\n`;
+  const out = replaceBlock(text, BEGIN, END, null);
+  assert.ok(!out.includes(BEGIN) && !out.includes(END) && !out.includes('x = 1'), out);
+  assert.ok(out.startsWith('a = 1\n'), out);
+  assert.ok(out.endsWith('b = 2\n'), out);
+  assert.deepEqual(out.split('\n').filter((l) => l !== ''), ['a = 1', 'b = 2']);
+});
+
+test('replaceBlock removal on text without our block returns it unchanged', () => {
+  const foreign = 'a = 1\n\n# some other comment\nb = 2\n';
+  assert.equal(replaceBlock(foreign, BEGIN, END, null), foreign);
+});
