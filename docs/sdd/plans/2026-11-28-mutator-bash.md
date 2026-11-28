@@ -814,13 +814,13 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 - `crapper.runners.kcov_path`;
 - `crapper.coverage.load_bundle(...).cobertura`, `crapper.coverage.normalize_path`.
 
-- [ ] **Step 1: failing tests** у `tests/test_bash_runner.py`:
+- [x] **Step 1: failing tests** у `tests/test_bash_runner.py`:
   - `.bats` іде через `bats <file>`;
   - `--test-command` перекриває план;
   - пробіл у шляху лапкується (`shlex.quote`);
   - тестів немає → `["false"]`.
-- [ ] **Step 2: run, watch fail.** `PYTHONPATH=src:/home/user/crapper/src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash_runner.py tests/test_bash_acceptance.py`.
-- [ ] **Step 3: implement.**
+- [x] **Step 2: run, watch fail.** `PYTHONPATH=src:/home/user/crapper/src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash_runner.py tests/test_bash_acceptance.py`.
+- [x] **Step 3: implement.**
   - `runner.py`:
 
     ```python
@@ -867,7 +867,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
     - рядок у «What each language mutates» (`-eq/-ne, -lt/-le, -gt/-ge, =/== to !=, -z/-n, &&/||, delete !, true/false, 0/1, arithmetic as Go`);
     - рядок у «Command / Where» (`bash <x>.test.sh` за іменем, інакше всі тести bash | project root).
   - `pyproject.toml:4`: додати Bash.
-- [ ] **Step 4: run, watch pass.** Повний mutator `pytest -q`: 0 failed, усі `test_bash_acceptance.py` passed.
+- [x] **Step 4: run, watch pass.** Повний mutator `pytest -q`: 0 failed, усі `test_bash_acceptance.py` passed.
 
 ---
 
