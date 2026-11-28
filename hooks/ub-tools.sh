@@ -1,9 +1,22 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-DRYER_SHA=66ff6d21a42c04afcad89c78a80066176d1294b0
-CRAPPER_SHA=c757ec79a6c15dc815238bbd9c2f4601eb54d3cc
-MUTATOR_SHA=830ec7e9c39664d753f8699015bc796df67727b9
+DRYER_SHA=ad371d460854b937039410d2c3889a4da94a753a
+CRAPPER_SHA=17287cf15a9baa399e498101509f763d6e615995
+MUTATOR_SHA=b9cca1c38d2e614224908d711839d8319a5d486d
+UB_REPO=https://github.com/dmytro-rudenko
+# codemaster languages a pinned tool may not read. A pin bump changes the SHA
+# and the tool's *_READS line in the same commit.
+LANGS=(JavaScript Kotlin "C#" PHP Ruby C "C++")
+DRYER_READS=""
+CRAPPER_READS="JavaScript"
+# mutator finds files via crapper but has own per-language code; pin bumps check it.
+MUTATOR_READS="$CRAPPER_READS"
+KCOV_SHA=a39874f938ce13f7a65f253120d1ec946b349ffe
+# kcov names its build version with git describe, so the tag is fetched too.
+KCOV_TAG=v43
+KCOV_REPO=https://github.com/SimonKagstrom/kcov.git
+KCOV_ENV=()
 UB_HOME="${XDG_DATA_HOME:-${HOME:-}/.local/share}/pasadena/ub-tools"
 
 TOOL_ARGS=()
@@ -12,7 +25,7 @@ CMD=""
 RUN=()
 
 python_ok() {
-  command -v python3 >/dev/null 2>&1 &&
+  command -v python3 &>/dev/null &&
     python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null
 }
 
@@ -38,6 +51,17 @@ resolve() {
   return 1
 }
 
+resolve_kcov() {
+  local exe="${PASADENA_KCOV:-}"
+  KCOV_ENV=()
+  if [ -n "$exe" ]; then
+    if [ -x "$exe" ]; then KCOV_ENV=("KCOV=$exe"); else echo "kcov: unavailable (PASADENA_KCOV is not executable)"; fi
+    return
+  fi
+  if exe="$(command -v kcov 2>/dev/null)"; then KCOV_ENV=("KCOV=$exe"); return; fi
+  [ -x "$UB_HOME/kcov/bin/kcov" ] && KCOV_ENV=("KCOV=$UB_HOME/kcov/bin/kcov")
+}
+
 split_args() {
   local seen=0 arg rest=()
   for arg in "$@"; do
@@ -56,12 +80,16 @@ split_args() {
       TOOL_ARGS+=("$arg")
     fi
   done
-  if [ "${#rest[@]}" -eq 1 ]; then
-    CMD="${rest[0]}"
-  elif [ "${#rest[@]}" -gt 1 ]; then
-    CMD="$(printf '%q ' "${rest[@]}")"
-    CMD="${CMD% }"
-  fi
+  CMD="$(join_command ${rest[@]+"${rest[@]}"})"
+}
+
+# join_command <word>...: one word as it is, several words shell-quoted.
+join_command() {
+  case "$#" in
+    0) ;;
+    1) printf '%s' "$1" ;;
+    *) local cmd; cmd="$(printf '%q ' "$@")"; printf '%s' "${cmd% }" ;;
+  esac
 }
 
 project_root() {
@@ -70,53 +98,88 @@ project_root() {
 
 warn_ignored() {
   local root="$1" dir
-  git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  git -C "$root" rev-parse --is-inside-work-tree &>/dev/null || return
   for dir in .metrics target coverage; do
     git -C "$root" check-ignore -q "$dir/.probe" ||
       echo "warning: $dir is not gitignored; do not commit it"
   done
 }
 
-js_count() {
-  local p js=(-type f \( -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' \)
-    ! -name '*.test.*' ! -name '*.spec.*' -print)
-  for p in ${PATHS[@]+"${PATHS[@]}"}; do
-    find "$p" -maxdepth 0 "${js[@]}"
+lang_exts() {
+  case "$1" in
+    JavaScript) echo "js jsx mjs cjs" ;;
+    Kotlin) echo "kt kts" ;;
+    "C#") echo "cs" ;;
+    PHP) echo "php" ;;
+    Ruby) echo "rb" ;;
+    C) echo "c h" ;;
+    "C++") echo "cc cpp cxx hpp hh hxx" ;;
+  esac
+}
+
+lang_count() {
+  local lang="$1" p ext names=(-false)
+  shift
+  for ext in $(lang_exts "$lang"); do
+    names+=(-o -iname "*.$ext")
+  done
+  local files=(-type f \( "${names[@]}" \)
+    ! -name '*.test.*' ! -name '*.spec.*' ! -name 'test_*' ! -name '*_test.*'
+    ! -name '*_tests.*' ! -name '*_spec.*' ! -name '*Test.*' ! -name '*Tests.*'
+    ! -name '*IT.*' ! -iname '*.min.js' -print)
+  for p in "$@"; do
+    find "$p" -maxdepth 0 "${files[@]}"
     find "$p" -mindepth 1 \
       \( -type d \( -name node_modules -o -name dist -o -name build -o -name out \
-      -o -name coverage -o -name target -o -name .git -o -name test -o -name tests \
-      -o -name spec -o -name specs -o -name __tests__ \) -prune \) -o "${js[@]}"
+      -o -name coverage -o -name target -o -name .git -o -name vendor \
+      -o -name __pycache__ -o -name .venv -o -name venv -o -name obj \
+      -o -name test -o -name tests -o -name spec -o -name specs \
+      -o -name __tests__ \) -prune \) -o "${files[@]}"
   done 2>/dev/null | wc -l | tr -d ' '
 }
 
+unchecked_report() {
+  local tool="$1" var reads lang count
+  shift
+  var="$(tr '[:lower:]' '[:upper:]' <<<"$tool")_READS"
+  reads=" ${!var} "
+  for lang in "${LANGS[@]}"; do
+    case "$reads" in *" $lang "*) continue ;; esac
+    count="$(lang_count "$lang" "$@")"
+    [ "$count" -gt 0 ] && echo "unchecked: $count $lang files ($tool does not read $lang)"
+  done
+}
+
 cmd_dryer() {
-  resolve dryer || return 0
+  resolve dryer || return
   if [ "${#PATHS[@]}" -eq 0 ]; then
     PATHS=("$PWD")
     TOOL_ARGS+=("$PWD")
   fi
-  local scratch rc count
+  local scratch rc
   scratch="$(mktemp -d)"
   "${RUN[@]}" --root "$scratch" --threshold 0.8 "${TOOL_ARGS[@]}"
   rc=$?
   rm -rf "$scratch"
   echo "dryer exit: $rc"
-  count="$(js_count)"
-  [ "$count" -gt 0 ] && echo "unchecked: $count JS files (dryer supports TypeScript only)"
-  return 0
+  unchecked_report dryer "${PATHS[@]}"
 }
 
 cmd_crapper() {
-  resolve crapper || return 0
+  resolve crapper || return
   local root
   root="$(project_root)"
   warn_ignored "$root"
-  "${RUN[@]}" --root "$root" --threshold 10 ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
+  resolve_kcov
+  env ${KCOV_ENV[@]+"${KCOV_ENV[@]}"} "${RUN[@]}" --root "$root" --threshold 10 ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
   echo "crapper exit: $?"
+  local scope=("$root")
+  [ "${#PATHS[@]}" -gt 0 ] && scope=("${PATHS[@]}")
+  unchecked_report crapper "${scope[@]}"
 }
 
 cmd_mutator() {
-  resolve mutator || return 0
+  resolve mutator || return
   local root extra=()
   root="$(project_root)"
   warn_ignored "$root"
@@ -125,35 +188,83 @@ cmd_mutator() {
     *" --scan "*) ;;
     *) extra+=(--max-workers 3) ;;
   esac
-  "${RUN[@]}" --root "$root" ${extra[@]+"${extra[@]}"} ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
+  resolve_kcov
+  env ${KCOV_ENV[@]+"${KCOV_ENV[@]}"} "${RUN[@]}" --root "$root" ${extra[@]+"${extra[@]}"} ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
   echo "mutator exit: $?"
+  local scope=("$root")
+  [ "${#PATHS[@]}" -gt 0 ] && scope=("${PATHS[@]}")
+  unchecked_report mutator "${scope[@]}"
 }
 
-cmd_install() {
-  command -v git >/dev/null 2>&1 || { echo "install: unavailable (git not found)"; return 0; }
-  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return 0; }
-  local tool sha src
+# fetch_pinned <src> <repo> <sha> [extra refspec]: a fresh checkout of <sha>.
+fetch_pinned() {
+  local src="$1" repo="$2" sha="$3" ref=FETCH_HEAD
+  rm -rf "$src" && mkdir -p "$src" && git -C "$src" init -q &&
+    git -C "$src" fetch -q --depth 1 "$repo" "$sha" || return 1
+  if [ "$#" -gt 3 ]; then
+    git -C "$src" fetch -q --depth 1 "$repo" "$4" || return 1
+    ref="$sha"
+  fi
+  git -C "$src" checkout -q "$ref"
+}
+
+# first_missing <tool>...: prints the first tool not on PATH; fails when all are there.
+first_missing() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" &>/dev/null || { echo "$tool"; return 0; }
+  done
+  return 1
+}
+
+build_kcov() {
+  local src="$1" dir="$2"
+  fetch_pinned "$src" "$KCOV_REPO" "$KCOV_SHA" "refs/tags/$KCOV_TAG:refs/tags/$KCOV_TAG" &&
+    cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
+    make -C "$src/build" -j2 &&
+    cp "$src/build/src/kcov" "$dir/bin/kcov"
+}
+
+install_kcov() {
+  local dir="$UB_HOME/kcov" src="$UB_HOME/src/kcov" tool
+  if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov $KCOV_TAG" ]; then
+    echo "installed: kcov in $dir/bin"; return
+  fi
+  if tool="$(first_missing cmake c++ make)"; then
+    echo "install: kcov skipped ($tool not found)"; return
+  fi
+  mkdir -p "$dir/bin"
+  build_kcov "$src" "$dir" &>"$dir/build.log" ||
+    { echo "install: kcov build failed (see $dir/build.log)"; return; }
+  echo "installed: kcov in $dir/bin"
+}
+
+fetch_tools() {
+  local tool sha
   for tool in dryer crapper mutator; do
     case "$tool" in
       dryer) sha="$DRYER_SHA" ;;
       crapper) sha="$CRAPPER_SHA" ;;
       mutator) sha="$MUTATOR_SHA" ;;
     esac
-    src="$UB_HOME/src/$tool"
-    { rm -rf "$src" && mkdir -p "$src" &&
-      git -C "$src" init -q &&
-      git -C "$src" fetch -q --depth 1 "https://github.com/unclebob/$tool.git" "$sha" &&
-      git -C "$src" checkout -q FETCH_HEAD; } ||
-      { echo "install: failed to fetch $tool@$sha"; return 0; }
+    fetch_pinned "$UB_HOME/src/$tool" "$UB_REPO/$tool.git" "$sha" ||
+      { echo "install: failed to fetch $tool@$sha"; return 1; }
   done
+}
+
+cmd_install() {
+  command -v git &>/dev/null || { echo "install: unavailable (git not found)"; return; }
+  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return; }
+  fetch_tools || return
   python3 -m pip install --quiet --upgrade --target "$UB_HOME/lib" \
     "$UB_HOME/src/dryer" "$UB_HOME/src/crapper" "$UB_HOME/src/mutator" ||
-    { echo "install: pip failed"; return 0; }
+    { echo "install: pip failed"; return; }
   echo "installed: dryer crapper mutator in $UB_HOME"
+  install_kcov
 }
 
 sub="${1:-}"
-[ "$#" -gt 0 ] && shift
+shift
 split_args "$@"
 case "$sub" in
   install) cmd_install ;;

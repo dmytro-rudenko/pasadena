@@ -90,9 +90,11 @@ Gather context deliberately, so every task carries what an implementer needs:
   instruction in the task that touches it: reuse or merge `<file:lines>` and
   `<file:lines>`, do not copy them a third time. When it prints
   `unavailable (not installed`, ask the user once through `AskUserQuestion`
-  whether to run `ub-tools.sh install` (it downloads and runs unclebob's
-  tools). Any other `unavailable`, or `unchecked: N JS files`, goes in the
-  plan header as one line, and planning goes on.
+  whether to run `ub-tools.sh install` (it downloads the dmytro-rudenko forks
+  of unclebob's tools and runs them, and builds kcov from source with
+  cmake and make, which takes minutes). Any other `unavailable` goes in the
+  plan header as one line. The `unchecked:` lines go there as one line too,
+  each language once with the tools that do not read it. Planning goes on.
 - **Foundational thinking.** Get the data shape right first: the task that
   fixes a type, schema or data structure comes before the logic that uses it,
   and whatever helps every later task goes in the earliest wave.
