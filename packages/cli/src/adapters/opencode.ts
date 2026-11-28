@@ -66,8 +66,9 @@ const TEMPLATE = [
   '      if (input?.tool === "bash") background(run("journal.sh", ["commit"], { cwd: directory }, 10000));',
   '    },',
   '    "experimental.chat.system.transform": async (input, output) => {',
-  '      const q = pending.get(input?.sessionID ?? SHARED);',
-  '      while (q?.length) output.system.push(q.shift());',
+  '      // Without a sessionID, deliver every queue (shared and per-session) in insertion order.',
+  '      const queues = input?.sessionID == null ? [...pending.values()] : [pending.get(input.sessionID)];',
+  '      for (const q of queues) while (q?.length) output.system.push(q.shift());',
   '    },',
   '  };',
   '};',
@@ -96,7 +97,7 @@ export const opencode: Adapter = {
   renderCommands(cmds: CommandSrc[]): OutFile[] {
     return cmds.map((c) => ({
       path: `${c.name}.md`,
-      content: `---\ndescription: ${c.description}\n---\n` + c.body.replace(/\$0/g, () => '$1'),
+      content: `---\ndescription: ${JSON.stringify(c.description)}\n---\n` + c.body.replace(/\$0/g, () => '$1'),
     }));
   },
 };

@@ -120,14 +120,14 @@ test('removeConfig: ours → null, absent → null, foreign → ParseError', () 
   assert.throws(() => opencode.removeConfig('export const Mine = 1;\n'), ParseError);
 });
 
-test('renderCommands writes <name>.md with description frontmatter and $0 → $1', () => {
+test('renderCommands writes <name>.md with a JSON-quoted description frontmatter and $0 → $1', () => {
   const cmds: CommandSrc[] = [
     { name: 'issue', description: 'Take an issue', argumentHint: '"<issue number>"', body: '\nTake GitHub issue #$0 into work.\nAgain $0.\n' },
-    { name: 'bazinga', description: 'Alias', body: 'Run it.\n' },
+    { name: 'bazinga', description: 'Alias: "pasadena" # old', body: 'Run it.\n' },
   ];
   assert.deepEqual(opencode.renderCommands(cmds), [
-    { path: 'issue.md', content: '---\ndescription: Take an issue\n---\n\nTake GitHub issue #$1 into work.\nAgain $1.\n' },
-    { path: 'bazinga.md', content: '---\ndescription: Alias\n---\nRun it.\n' },
+    { path: 'issue.md', content: '---\ndescription: "Take an issue"\n---\n\nTake GitHub issue #$1 into work.\nAgain $1.\n' },
+    { path: 'bazinga.md', content: '---\ndescription: "Alias: \\"pasadena\\" # old"\n---\nRun it.\n' },
   ]);
 });
 
@@ -243,6 +243,20 @@ test('plugin: context from session A never reaches session B', async () => {
   });
 });
 
+test('plugin: a transform without sessionID drains every queue in insertion order', async () => {
+  await withTmp(async (tmp) => {
+    const hooks = await loadPlugin(tmp, { 'reuse.sh': { out: ctx('R') } });
+    await hooks['chat.message']({ sessionID: 'A' }, { parts: [] });
+    await hooks.event({ event: { type: 'session.created', properties: { info: { id: 'C' } } } });
+    const all = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({}, all);
+    assert.deepEqual(all.system, ['N', 'R']);
+    const a = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({ sessionID: 'A' }, a);
+    assert.deepEqual(a.system, [], 'A was drained');
+  });
+});
+
 test('plugin: session.created runs the three session-start scripts; empty {} output adds no context', async () => {
   await withTmp(async (tmp) => {
     const hooks = await loadPlugin(tmp);
@@ -279,7 +293,7 @@ test('real opencode: debug config lists the plugin and the rendered command', { 
     mkdirSync(join(base, 'command'), { recursive: true });
     const plugin = join(base, 'plugin', 'pasadena.js');
     writeFileSync(plugin, opencode.renderConfig(null, writeStubs(tmp)));
-    for (const f of opencode.renderCommands([{ name: 'issue', description: 'Take an issue', body: 'Issue #$0\n' }])) {
+    for (const f of opencode.renderCommands([{ name: 'issue', description: 'Take: an "issue" #1', body: 'Issue #$0\n' }])) {
       writeFileSync(join(base, 'command', f.path), f.content);
     }
     const r = spawnSync(OPENCODE_BIN, ['debug', 'config'], {
@@ -294,7 +308,7 @@ test('real opencode: debug config lists the plugin and the rendered command', { 
       (cfg.plugin as string[]).some((p) => p === pathToFileURL(plugin).href || decodeURIComponent(p) === 'file://' + plugin),
       `plugin listed: ${JSON.stringify(cfg.plugin)}`,
     );
-    assert.equal(cfg.command?.issue?.description, 'Take an issue');
+    assert.equal(cfg.command?.issue?.description, 'Take: an "issue" #1');
     assert.match(cfg.command?.issue?.template ?? '', /Issue #\$1/);
   });
 });
