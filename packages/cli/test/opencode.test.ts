@@ -5,6 +5,7 @@ import { tmpdir, homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { opencode } from '../src/adapters/opencode.ts';
 import { ParseError } from '../src/types.ts';
 import type { CommandSrc } from '../src/types.ts';
@@ -25,23 +26,28 @@ async function withTmp(fn: (dir: string) => Promise<void> | void): Promise<void>
 
 // Stub hook scripts: each appends "<PASADENA_PLATFORM>\t<args>\t<stdin>" to <tmp>/calls/<script>.log
 // whenever it runs. nudge.sh answers with additionalContext "N", the others with {}.
-function writeStubs(tmp: string): string {
+// `over` changes a script's output or makes it sleep first (a plain child `sleep`, not exec).
+type StubOver = Record<string, { out?: string; sleep?: number }>;
+
+function ctx(c: string): string {
+  return JSON.stringify({ hookSpecificOutput: { additionalContext: c } });
+}
+
+function writeStubs(tmp: string, over: StubOver = {}): string {
   const scripts = join(tmp, 'scripts');
   const calls = join(tmp, 'calls');
   mkdirSync(join(scripts, 'hooks'), { recursive: true });
   mkdirSync(calls, { recursive: true });
   for (const s of SCRIPTS_ALL) {
-    const out = s === 'nudge.sh' ? '{"hookSpecificOutput":{"additionalContext":"N"}}' : '{}';
-    writeFileSync(
-      join(scripts, 'hooks', s),
-      [
-        '#!/usr/bin/env bash',
-        'input=$(cat)',
-        `printf '%s\\t%s\\t%s\\n' "$PASADENA_PLATFORM" "$*" "$input" >> ${JSON.stringify(join(calls, s + '.log'))}`,
-        `echo '${out}'`,
-        '',
-      ].join('\n'),
+    const out = over[s]?.out ?? (s === 'nudge.sh' ? ctx('N') : '{}');
+    const lines = ['#!/usr/bin/env bash', 'input=$(cat)'];
+    if (over[s]?.sleep) lines.push(`sleep ${over[s].sleep}`);
+    lines.push(
+      `printf '%s\\t%s\\t%s\\n' "$PASADENA_PLATFORM" "$*" "$input" >> ${JSON.stringify(join(calls, s + '.log'))}`,
+      `echo '${out}'`,
+      '',
     );
+    writeFileSync(join(scripts, 'hooks', s), lines.join('\n'));
   }
   return scripts;
 }
@@ -60,8 +66,18 @@ function calls(tmp: string, script: string): Call[] {
     });
 }
 
-async function loadPlugin(tmp: string): Promise<any> {
-  const scripts = writeStubs(tmp);
+async function waitForCalls(tmp: string, script: string, n: number, ms = 5000): Promise<Call[]> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const c = calls(tmp, script);
+    if (c.length >= n) return c;
+    await delay(50);
+  }
+  return calls(tmp, script);
+}
+
+async function loadPlugin(tmp: string, over: StubOver = {}): Promise<any> {
+  const scripts = writeStubs(tmp, over);
   const f = join(tmp, 'pasadena.mjs');
   writeFileSync(f, opencode.renderConfig(null, scripts));
   const mod = await import(pathToFileURL(f).href);
@@ -161,13 +177,69 @@ test('plugin: tool.execute.after runs journal commit only for bash', async () =>
   await withTmp(async (tmp) => {
     const hooks = await loadPlugin(tmp);
     await hooks['tool.execute.after']({ tool: 'read' });
-    assert.deepEqual(calls(tmp, 'journal.sh'), [], 'journal not called for read');
     await hooks['tool.execute.after']({ tool: 'bash' });
+    await waitForCalls(tmp, 'journal.sh', 1);
+    await delay(300); // a wrongly spawned journal for 'read' would land by now
     const j = calls(tmp, 'journal.sh');
-    assert.equal(j.length, 1);
+    assert.equal(j.length, 1, 'journal called once, for bash only');
     assert.equal(j[0].platform, 'opencode');
     assert.equal(j[0].args, 'commit');
     assert.deepEqual(j[0].payload, { cwd: join(tmp, 'proj') });
+  });
+});
+
+test('plugin: tool.execute.after does not wait for a slow journal commit', async () => {
+  await withTmp(async (tmp) => {
+    const hooks = await loadPlugin(tmp, { 'journal.sh': { sleep: 2 } });
+    const t0 = Date.now();
+    await hooks['tool.execute.after']({ tool: 'bash' });
+    const elapsed = Date.now() - t0;
+    assert.ok(elapsed < 500, `handler returned in ${elapsed} ms`);
+    // it still runs in the background
+    assert.equal((await waitForCalls(tmp, 'journal.sh', 1, 6000)).length, 1);
+  });
+});
+
+test('plugin: session.created runs its three scripts concurrently', async () => {
+  await withTmp(async (tmp) => {
+    const hooks = await loadPlugin(tmp, {
+      'journal.sh': { sleep: 1 }, 'reuse.sh': { sleep: 1 }, 'sync.sh': { sleep: 1 },
+    });
+    const t0 = Date.now();
+    await hooks.event({ event: { type: 'session.created', properties: { info: { id: 'S' } } } });
+    const elapsed = Date.now() - t0;
+    assert.ok(elapsed < 2500, `three 1 s scripts took ${elapsed} ms`);
+    for (const s of ['journal.sh', 'reuse.sh', 'sync.sh']) assert.equal(calls(tmp, s).length, 1, s);
+  });
+});
+
+test('plugin: a nudge that outlives its 5 s timeout is abandoned and adds no context', async () => {
+  await withTmp(async (tmp) => {
+    const hooks = await loadPlugin(tmp, { 'nudge.sh': { sleep: 8 } });
+    const t0 = Date.now();
+    await hooks['chat.message']({ sessionID: 'A' }, { parts: [{ type: 'text', text: 'hi' }] });
+    const elapsed = Date.now() - t0;
+    assert.ok(elapsed < 7000, `chat.message returned after ${elapsed} ms`);
+    const output = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({ sessionID: 'A' }, output);
+    assert.deepEqual(output.system, []);
+  });
+});
+
+test('plugin: context from session A never reaches session B', async () => {
+  await withTmp(async (tmp) => {
+    const hooks = await loadPlugin(tmp, { 'reuse.sh': { out: ctx('R') } });
+    await hooks['chat.message']({ sessionID: 'A' }, { parts: [] });
+    await hooks.event({ event: { type: 'session.created', properties: { info: { id: 'C' } } } });
+    const b = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({ sessionID: 'B' }, b);
+    assert.deepEqual(b.system, [], 'B gets nothing');
+    const a = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({ sessionID: 'A' }, a);
+    assert.deepEqual(a.system, ['N'], 'A gets its nudge');
+    const c = { system: [] as string[] };
+    await hooks['experimental.chat.system.transform']({ sessionID: 'C' }, c);
+    assert.deepEqual(c.system, ['R'], 'C gets its session-start context');
   });
 });
 
@@ -192,7 +264,7 @@ test('plugin: session.deleted runs journal session-end exit; other events run no
     await hooks.event({ event: { type: 'message.updated' } });
     for (const s of SCRIPTS_ALL) assert.deepEqual(calls(tmp, s), [], s);
     await hooks.event({ event: { type: 'session.deleted' } });
-    assert.deepEqual(calls(tmp, 'journal.sh'), [
+    assert.deepEqual(await waitForCalls(tmp, 'journal.sh', 1), [
       { platform: 'opencode', args: 'session-end exit', payload: { cwd: join(tmp, 'proj') } },
     ]);
   });
