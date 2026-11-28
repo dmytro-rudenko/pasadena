@@ -83,6 +83,8 @@ echo x >"$work/tsonly/a.ts"
 out="$(cd "$work/tsonly" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer)"
 assert_not_contains "$out" "unchecked:" "TypeScript only, no unchecked line"
 assert_contains "$(cat "$work/dryer.args")" "$work/tsonly" "no path defaults to the current directory"
+grep -qx dryer "$work/dryer.args" && { echo "  FAIL — subcommand is not a tool argument"; fails=$((fails + 1)); } ||
+  echo "  ok  — subcommand is not a tool argument"
 
 mkdir -p "$work/out/src"
 echo x >"$work/out/src/a.js"
@@ -133,8 +135,10 @@ echo "== unavailable =="
 out="$(cd "$proj" && PATH=/usr/bin:/bin XDG_DATA_HOME="$work/empty" bash "$TOOL" dryer src)"
 assert_exit0 $? "missing tool exits 0"
 assert_contains "$out" "dryer: unavailable (not installed; run ub-tools.sh install)" "missing tool says unavailable"
+assert_not_contains "$out" "dryer exit:" "missing tool is not run"
 out="$(cd "$proj" && PASADENA_DRYER="$work/nope" bash "$TOOL" dryer src)"
 assert_contains "$out" "dryer: unavailable (PASADENA_DRYER is not executable)" "bad override says unavailable"
+assert_not_contains "$out" "dryer exit:" "bad override is not run"
 
 lib="$work/data/pasadena/ub-tools/lib/dryer"
 mkdir -p "$lib"
@@ -142,12 +146,17 @@ printf 'import sys\nprint("LIB dryer", *sys.argv[1:])\n' >"$lib/__main__.py"
 touch "$lib/__init__.py"
 out="$(cd "$proj" && PATH=/usr/bin:/bin XDG_DATA_HOME="$work/data" bash "$TOOL" dryer src)"
 assert_contains "$out" "LIB dryer" "installed copy runs through python3 -m"
+mkdir -p "$work/onpath"
+cp "$fakebin/fake-dryer" "$work/onpath/dryer"
+out="$(cd "$proj" && PATH="$work/onpath:/usr/bin:/bin" XDG_DATA_HOME="$work/empty" bash "$TOOL" dryer src)"
+assert_contains "$out" "FAKE dryer ran" "a dryer on PATH is used"
 
 mkdir -p "$work/oldpy"
 printf '#!/usr/bin/env bash\nexit 1\n' >"$work/oldpy/python3"
 chmod +x "$work/oldpy/python3"
 out="$(cd "$proj" && PATH="$work/oldpy:/usr/bin:/bin" XDG_DATA_HOME="$work/data" bash "$TOOL" dryer src)"
 assert_contains "$out" "dryer: unavailable (python3 >= 3.11 not found)" "old python says unavailable"
+assert_not_contains "$out" "dryer exit:" "installed copy needing a newer python is not run"
 
 echo "== install =="
 inst="$work/instbin"
@@ -162,6 +171,10 @@ assert_contains "$gitlog" "https://github.com/dmytro-rudenko/dryer.git ad371d460
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/crapper.git 17287cf15a9baa399e498101509f763d6e615995" "crapper fetched from the fork at HEAD"
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/mutator.git b9cca1c38d2e614224908d711839d8319a5d486d" "mutator fetched from the fork at HEAD"
 assert_contains "$gitlog" "checkout -q FETCH_HEAD" "pinned commit checked out"
+assert_contains "$gitlog" "fetch -q --depth 1 https://github.com/dmytro-rudenko/dryer.git" "tools fetched shallow"
+assert_contains "$gitlog" "$work/inst/pasadena/ub-tools/src/dryer init -q" "each tool checkout is a fresh git repo"
+[ -d "$work/inst/pasadena/ub-tools/src/dryer" ] && echo "  ok  — install creates the tool checkout" ||
+  { echo "  FAIL — install creates the tool checkout"; fails=$((fails + 1)); }
 assert_contains "$(cat "$work/py.log")" "-m pip install --quiet --upgrade --target $work/inst/pasadena/ub-tools/lib" "pip installs into lib without a venv"
 assert_contains "$out" "installed: dryer crapper mutator" "install reports success"
 
@@ -227,6 +240,16 @@ for tool in crapper mutator; do
 done
 out="$(cd "$langs/sub" && PASADENA_CRAPPER="$fakebin/fake-crapper" bash "$TOOL" crapper)"
 assert_contains "$out" "unchecked: 2 Kotlin files (crapper does not read Kotlin)" "crapper without paths counts from the project root"
+scoped="$work/scoped"
+mkdir -p "$scoped/src"
+git -C "$scoped" init -q
+echo x >"$scoped/R.kt"
+echo x >"$scoped/src/S.kt"
+for tool in crapper mutator; do
+  var="PASADENA_$(tr '[:lower:]' '[:upper:]' <<<"$tool")"
+  out="$(cd "$scoped" && env "$var=$fakebin/fake-$tool" bash "$TOOL" "$tool" src)"
+  assert_contains "$out" "unchecked: 1 Kotlin files ($tool does not read Kotlin)" "$tool with one path counts only that path"
+done
 out="$(cd "$langs" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer src/AppTest.kt)"
 assert_not_contains "$out" "unchecked:" "explicit test file is not counted"
 out="$(cd "$langs" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer src/A.kt)"
@@ -277,7 +300,7 @@ kbin="$work/kbin"
 mkdir -p "$kbin"
 printf '#!/usr/bin/env bash\necho "$*" >>"%s/cmake.log"\n' "$work" >"$kbin/cmake"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$kbin/c++"
-printf '#!/usr/bin/env bash\n[ -n "${FAKE_MAKE_FAIL:-}" ] && exit 1\nd=""; p=""; for a in "$@"; do [ "$p" = -C ] && d="$a"; p="$a"; done\nmkdir -p "$d/src"\nprintf "#!/usr/bin/env bash\\necho kcov v43\\n" >"$d/src/kcov"\nchmod +x "$d/src/kcov"\n' >"$kbin/make"
+printf '#!/usr/bin/env bash\n[ -n "${FAKE_MAKE_FAIL:-}" ] && { echo boom-on-stderr >&2; exit 1; }\nd=""; p=""; for a in "$@"; do [ "$p" = -C ] && d="$a"; p="$a"; done\nmkdir -p "$d/src"\nprintf "#!/usr/bin/env bash\\necho kcov v43\\n" >"$d/src/kcov"\nchmod +x "$d/src/kcov"\n' >"$kbin/make"
 chmod +x "$kbin/cmake" "$kbin/c++" "$kbin/make"
 for missing in c++ make; do
   partial="$work/partial-$missing"
@@ -291,6 +314,7 @@ out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)
 assert_contains "$out" "installed: kcov in $work/k2/pasadena/ub-tools/kcov/bin" "kcov built and installed"
 assert_contains "$(cat "$work/git.log")" "https://github.com/SimonKagstrom/kcov.git a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov fetched at its pinned SHA"
 assert_contains "$(cat "$work/git.log")" "https://github.com/SimonKagstrom/kcov.git refs/tags/v43:refs/tags/v43" "kcov tag fetched so its build can name its version"
+assert_contains "$(cat "$work/git.log")" "fetch -q --depth 1 https://github.com/SimonKagstrom/kcov.git refs/tags/v43:refs/tags/v43" "kcov tag fetched shallow"
 assert_contains "$(cat "$work/git.log")" "checkout -q a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov checked out at the pinned SHA"
 assert_contains "$("$work/k2/pasadena/ub-tools/kcov/bin/kcov" --version)" "kcov v43" "installed kcov runs"
 : >"$work/cmake.log"
@@ -298,8 +322,17 @@ out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)
 assert_contains "$out" "installed: kcov in" "kcov v43 already there"
 [ ! -s "$work/cmake.log" ] && echo "  ok  — present kcov v43 is not rebuilt" ||
   { echo "  FAIL — present kcov v43 is not rebuilt"; fails=$((fails + 1)); }
+mkdir -p "$work/k4/pasadena/ub-tools/kcov/bin"
+printf '#!/usr/bin/env bash\necho kcov v42\n' >"$work/k4/pasadena/ub-tools/kcov/bin/kcov"
+chmod +x "$work/k4/pasadena/ub-tools/kcov/bin/kcov"
+: >"$work/cmake.log"
+out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k4" bash "$TOOL" install)"
+[ -s "$work/cmake.log" ] && echo "  ok  — an installed kcov of another version is rebuilt" ||
+  { echo "  FAIL — an installed kcov of another version is rebuilt"; fails=$((fails + 1)); }
+assert_contains "$("$work/k4/pasadena/ub-tools/kcov/bin/kcov" --version)" "kcov v43" "rebuilt kcov is v43"
 out="$(FAKE_MAKE_FAIL=1 PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k3" bash "$TOOL" install)"
 assert_contains "$out" "install: kcov build failed (see $work/k3/pasadena/ub-tools/kcov/build.log)" "failed kcov build reported"
+assert_contains "$(cat "$work/k3/pasadena/ub-tools/kcov/build.log")" "boom-on-stderr" "kcov build log keeps stderr"
 for fail in kcov.git refs/tags/; do
   kgit="$work/kgit-${fail%%[./]*}"
   mkdir -p "$kgit"

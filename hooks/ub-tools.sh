@@ -25,7 +25,7 @@ CMD=""
 RUN=()
 
 python_ok() {
-  command -v python3 >/dev/null 2>&1 &&
+  command -v python3 &>/dev/null &&
     python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null
 }
 
@@ -56,11 +56,10 @@ resolve_kcov() {
   KCOV_ENV=()
   if [ -n "$exe" ]; then
     if [ -x "$exe" ]; then KCOV_ENV=("KCOV=$exe"); else echo "kcov: unavailable (PASADENA_KCOV is not executable)"; fi
-    return 0
+    return
   fi
-  if exe="$(command -v kcov 2>/dev/null)"; then KCOV_ENV=("KCOV=$exe"); return 0; fi
+  if exe="$(command -v kcov 2>/dev/null)"; then KCOV_ENV=("KCOV=$exe"); return; fi
   [ -x "$UB_HOME/kcov/bin/kcov" ] && KCOV_ENV=("KCOV=$UB_HOME/kcov/bin/kcov")
-  return 0
 }
 
 split_args() {
@@ -81,12 +80,11 @@ split_args() {
       TOOL_ARGS+=("$arg")
     fi
   done
-  if [ "${#rest[@]}" -eq 1 ]; then
-    CMD="${rest[0]}"
-  elif [ "${#rest[@]}" -gt 1 ]; then
-    CMD="$(printf '%q ' "${rest[@]}")"
-    CMD="${CMD% }"
-  fi
+  case "${#rest[@]}" in
+    0) ;;
+    1) CMD="${rest[0]}" ;;
+    *) CMD="$(printf '%q ' "${rest[@]}")"; CMD="${CMD% }" ;;
+  esac
 }
 
 project_root() {
@@ -95,7 +93,7 @@ project_root() {
 
 warn_ignored() {
   local root="$1" dir
-  git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  git -C "$root" rev-parse --is-inside-work-tree &>/dev/null || return
   for dir in .metrics target coverage; do
     git -C "$root" check-ignore -q "$dir/.probe" ||
       echo "warning: $dir is not gitignored; do not commit it"
@@ -115,11 +113,10 @@ lang_exts() {
 }
 
 lang_count() {
-  local lang="$1" p ext names=()
+  local lang="$1" p ext names=(-false)
   shift
   for ext in $(lang_exts "$lang"); do
-    [ "${#names[@]}" -gt 0 ] && names+=(-o)
-    names+=(-iname "*.$ext")
+    names+=(-o -iname "*.$ext")
   done
   local files=(-type f \( "${names[@]}" \)
     ! -name '*.test.*' ! -name '*.spec.*' ! -name 'test_*' ! -name '*_test.*'
@@ -146,11 +143,10 @@ unchecked_report() {
     count="$(lang_count "$lang" "$@")"
     [ "$count" -gt 0 ] && echo "unchecked: $count $lang files ($tool does not read $lang)"
   done
-  return 0
 }
 
 cmd_dryer() {
-  resolve dryer || return 0
+  resolve dryer || return
   if [ "${#PATHS[@]}" -eq 0 ]; then
     PATHS=("$PWD")
     TOOL_ARGS+=("$PWD")
@@ -162,11 +158,10 @@ cmd_dryer() {
   rm -rf "$scratch"
   echo "dryer exit: $rc"
   unchecked_report dryer "${PATHS[@]}"
-  return 0
 }
 
 cmd_crapper() {
-  resolve crapper || return 0
+  resolve crapper || return
   local root
   root="$(project_root)"
   warn_ignored "$root"
@@ -179,7 +174,7 @@ cmd_crapper() {
 }
 
 cmd_mutator() {
-  resolve mutator || return 0
+  resolve mutator || return
   local root extra=()
   root="$(project_root)"
   warn_ignored "$root"
@@ -212,7 +207,7 @@ fetch_pinned() {
 first_missing() {
   local tool
   for tool in "$@"; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "$tool"; return 0; }
+    command -v "$tool" &>/dev/null || { echo "$tool"; return 0; }
   done
   return 1
 }
@@ -222,21 +217,20 @@ build_kcov() {
   fetch_pinned "$src" "$KCOV_REPO" "$KCOV_SHA" "refs/tags/$KCOV_TAG:refs/tags/$KCOV_TAG" &&
     cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
     make -C "$src/build" -j2 &&
-    cp "$src/build/src/kcov" "$dir/bin/kcov" &&
-    chmod +x "$dir/bin/kcov"
+    cp "$src/build/src/kcov" "$dir/bin/kcov"
 }
 
 install_kcov() {
   local dir="$UB_HOME/kcov" src="$UB_HOME/src/kcov" tool
   if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov $KCOV_TAG" ]; then
-    echo "installed: kcov in $dir/bin"; return 0
+    echo "installed: kcov in $dir/bin"; return
   fi
   if tool="$(first_missing cmake c++ make)"; then
-    echo "install: kcov skipped ($tool not found)"; return 0
+    echo "install: kcov skipped ($tool not found)"; return
   fi
   mkdir -p "$dir/bin"
-  build_kcov "$src" "$dir" >"$dir/build.log" 2>&1 ||
-    { echo "install: kcov build failed (see $dir/build.log)"; return 0; }
+  build_kcov "$src" "$dir" &>"$dir/build.log" ||
+    { echo "install: kcov build failed (see $dir/build.log)"; return; }
   echo "installed: kcov in $dir/bin"
 }
 
@@ -254,18 +248,18 @@ fetch_tools() {
 }
 
 cmd_install() {
-  command -v git >/dev/null 2>&1 || { echo "install: unavailable (git not found)"; return 0; }
-  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return 0; }
-  fetch_tools || return 0
+  command -v git &>/dev/null || { echo "install: unavailable (git not found)"; return; }
+  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return; }
+  fetch_tools || return
   python3 -m pip install --quiet --upgrade --target "$UB_HOME/lib" \
     "$UB_HOME/src/dryer" "$UB_HOME/src/crapper" "$UB_HOME/src/mutator" ||
-    { echo "install: pip failed"; return 0; }
+    { echo "install: pip failed"; return; }
   echo "installed: dryer crapper mutator in $UB_HOME"
   install_kcov
 }
 
 sub="${1:-}"
-[ "$#" -gt 0 ] && shift
+shift
 split_args "$@"
 case "$sub" in
   install) cmd_install ;;
