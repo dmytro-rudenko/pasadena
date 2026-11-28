@@ -83,8 +83,14 @@ C, C++.
 | `C` | `.c .h` |
 | `C++` | `.cc .cpp .cxx .hpp .hh .hxx` |
 
-Розширення взято з `codemaster/README.md:56-64`. `.h` рахується як C (моє
-рішення: codemaster кладе C і C++ в один рядок і не розділяє `.h`).
+Розширення взято з `codemaster/README.md:56-64`; поділ між C і C++ — з
+`codemaster/lib/awk/lang.awk:54-58` (`.c .h` → C, решта → C++). Розширення
+порівнюються без урахування регістру, як у codemaster (`find -iname`): `A.PHP`
+і `a.H` теж рахуються.
+
+Мітки — назви для людей (`JavaScript`, `C#`, `C++`), а не внутрішні id
+codemaster (`javascript`, `csharp`, `cpp`). Моє рішення: мітка йде прямо у
+вивід, а внутрішні id ніде в обгортці не потрібні.
 
 ### 3.3 Що читає кожен інструмент
 
@@ -99,6 +105,10 @@ MUTATOR_READS="$CRAPPER_READS"
 Значення відповідають HEAD форків (dryer: мапа розширень у
 `src/dryer/discover.py` без `.js`; crapper: `.js .jsx .mjs .cjs` → typescript).
 Кожен майбутній перепін змінює SHA і цей рядок у тому самому коміті.
+
+Нотатка для наступних циклів: `MUTATOR_READS="$CRAPPER_READS"` вірно лише
+тут. mutator також має власний розподіл за мовою (`functions.py`, `runner.py`,
+`coverage.py`), тож кожен цикл перевіряє mutator окремо.
 
 ### 3.4 Підрахунок `unchecked`
 
@@ -131,13 +141,33 @@ unchecked: N <Мітка> files (<tool> does not read <Мітка>)
 
 Рядки `unchecked` друкуються останніми: після `<tool> exit: <rc>`. Для
 `crapper` і `mutator` це нова поведінка. Код виходу скрипта лишається 0.
+Рядок `unchecked` лише повідомляє і нічого не блокує. Формат — один рядок на
+мову й інструмент. Альтернатива — один зведений рядок на інструмент
+(`unchecked: JavaScript 4, Kotlin 2 (dryer does not read them)`) — відкинута:
+рядок на мову простіше тестувати й шукати `grep`, а skills зводять рядки самі
+(див. 3.5).
 
 ### 3.5 Споживачі
 
-- `skills/leonard/SKILL.md:94`: `` `unchecked: N JS files` `` →
-  `` an `unchecked:` line ``.
-- `skills/wolowitz/references/make-it-right.md:23`: `` An `unchecked: N JS files`
-  line `` → `` Every `unchecked:` line ``.
+Skills зводять рядки `unchecked` в одне повідомлення: кожна мова один раз,
+з переліком інструментів, які її не читають (моє рішення; інакше один запуск
+Structure дав би до 13 рядків, з них 6 повторів).
+
+- `skills/leonard/SKILL.md:93-95`: `` `unchecked: N JS files` `` → «`unchecked:`
+  lines», і в заголовок плану йде один рядок: мови й інструменти, які їх не
+  читають. Згода на install: «downloads and runs unclebob's tools» → «downloads
+  the dmytro-rudenko forks of unclebob's tools and runs them».
+- `skills/wolowitz/references/make-it-right.md:14-16`: той самий текст згоди.
+- `skills/wolowitz/references/make-it-right.md:22-24` (Structure): `` An
+  `unchecked: N JS files` line goes in the final PR comment `` → «The
+  `unchecked:` lines of crapper, dryer and, from step 2, mutator go in the
+  final PR comment as one line per language, naming the tools that do not read
+  it».
+- `skills/wolowitz/references/make-it-right.md:33-37` (Tests): додати, що рядки
+  `unchecked:` від mutator ідуть у той самий звіт зі Structure.
+- `skills/wolowitz/references/two-dispatch.md:73-78` (перевірка мутацій у
+  хвилі): додати одне речення — рядки `unchecked:` тут не копіюються у `✎`
+  нотатку хвилі; їх звітує Finish-фаза.
 - `README.md:140`, `README.uk.md:138`: інструменти ставляться з форків
   `dmytro-rudenko/*` на pinned commits. Речення про JS замінюється таблицею або
   переліком: що читає кожен інструмент, а решта мов codemaster показується як
@@ -149,7 +179,14 @@ unchecked: N <Мітка> files (<tool> does not read <Мітка>)
   каже, що код береться з форків, і додається рядок `Forks:` з трьома URL
   `https://github.com/dmytro-rudenko/<tool>`.
 
-### 3.6 Тести (`hooks/ub-tools.test.sh`)
+### 3.6 Версія
+
+Версія плагіна `0.31.1` → `0.32.0` у `.claude-plugin/plugin.json`,
+`.claude-plugin/marketplace.json`, `skills/skills.test.sh:299` і
+`skills/skills.test.sh:421` (звичай репозиторію: кожна зміна skills піднімає
+версію).
+
+### 3.7 Тести (`hooks/ub-tools.test.sh`)
 
 - Тести JS (рядки 76-94) переходять на новий формат:
   `unchecked: 4 JavaScript files (dryer does not read JavaScript)`.
@@ -158,10 +195,12 @@ unchecked: N <Мітка> files (<tool> does not read <Мітка>)
   `vendor/` для кожної, щоб перевірити пропуск): dryer друкує 7 рядків,
   crapper і mutator — 6, без JavaScript; рядки йдуть у порядку таблиці.
 - crapper і mutator без шляхів рахують від кореня проєкту.
+- Розширення у верхньому регістрі (`B.KT`) рахуються.
 - `install`: git отримує `https://github.com/dmytro-rudenko/<tool>.git <нова SHA>`
   для всіх трьох; повідомлення про помилку fetch містить нову SHA dryer.
 
 ### Public interface
+
 
 - Рядок виводу `unchecked: N <Мітка> files (<tool> does not read <Мітка>)`.
   Спирається на наявний формат `unchecked: N JS files (...)` і на фразу задачі
@@ -180,8 +219,8 @@ unchecked: N <Мітка> files (<tool> does not read <Мітка>)
 
 ## 5. Trade-offs accepted
 
-- Перехід на HEAD змінює поведінку інструментів (Swift, пропуск gitignored
-  файлів, виправлення upstream). Це той самий код, на який перенесуть мови в
+- Перехід на HEAD змінює поведінку інструментів (Swift, виправлення
+  upstream). Це той самий код, на який перенесуть мови в
   наступних циклах, тож ризик краще прийняти окремо.
 - Поки форки не отримали нових мов, кожна команда друкує до 6–7 рядків
   `unchecked`. Звіт довший, але чесний.
@@ -207,3 +246,5 @@ unchecked: N <Мітка> files (<tool> does not read <Мітка>)
      `unchecked:`, без JavaScript;
    - `ub-tools.sh mutator --scan .` друкує `mutator exit:` і ті самі 6 рядків.
 5. `grep -n "unclebob/" hooks/ub-tools.sh` нічого не знаходить.
+6. `grep -rn "unchecked: N JS" skills` нічого не знаходить; `grep -n '"version"'
+   .claude-plugin/*.json` показує `0.32.0` двічі.
