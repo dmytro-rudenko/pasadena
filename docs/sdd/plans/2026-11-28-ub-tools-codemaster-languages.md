@@ -211,7 +211,7 @@ Tasks 1–3 файлів не ділять.
   `unchecked: …` у форматі з Global constraints; змінні `UB_REPO`,
   `DRYER_READS`, `CRAPPER_READS`, `MUTATOR_READS`, `LANGS`.
 
-- [ ] **Step 1: онови наявні тести на новий формат.** У `hooks/ub-tools.test.sh`:
+- [x] **Step 1: онови наявні тести на новий формат.** У `hooks/ub-tools.test.sh`:
   - `unchecked: 4 JS files (dryer supports TypeScript only)` (двічі) →
     `unchecked: 4 JavaScript files (dryer does not read JavaScript)`;
   - `unchecked: 1 JS files (dryer supports TypeScript only)` →
@@ -224,9 +224,9 @@ Tasks 1–3 файлів не ділять.
   У рядку failure fetch заміни
   `install: failed to fetch dryer@66ff6d21a42c04afcad89c78a80066176d1294b0` на
   `install: failed to fetch dryer@ad371d460854b937039410d2c3889a4da94a753a`.
-- [ ] **Step 2: запусти, переконайся, що падає.** `bash hooks/ub-tools.test.sh`
+- [x] **Step 2: запусти, переконайся, що падає.** `bash hooks/ub-tools.test.sh`
   дає `FAILED: <n>`, серед них «JS counted; …» і «fetch failure reported».
-- [ ] **Step 3: зміни `hooks/ub-tools.sh`.**
+- [x] **Step 3: зміни `hooks/ub-tools.sh`.**
 
   (а) Заміни три рядки `*_SHA=` на такий блок:
 
@@ -311,7 +311,7 @@ Tasks 1–3 файлів не ділять.
 
   (д) У `cmd_install` заміни `"https://github.com/unclebob/$tool.git"` на
   `"$UB_REPO/$tool.git"`.
-- [ ] **Step 4: запусти, переконайся, що проходить.** `bash
+- [x] **Step 4: запусти, переконайся, що проходить.** `bash
   hooks/ub-tools.test.sh` закінчується рядком `All checks passed.`; також
   `grep -n "unclebob/" hooks/ub-tools.sh` нічого не друкує.
 
@@ -332,10 +332,10 @@ Tasks 1–3 файлів не ділять.
 - Consumes: формат рядка `unchecked: N <Мітка> files (<tool> does not read
   <Мітка>)` з Global constraints.
 
-- [ ] **Step 1: запусти, переконайся, що падає.** `bash skills/skills.test.sh`
+- [x] **Step 1: запусти, переконайся, що падає.** `bash skills/skills.test.sh`
   падає на «skills: still say unchecked: N JS» і «not on 0.32.0». Тести для
   цієї задачі вже написав Task 0.
-- [ ] **Step 2: `skills/leonard/SKILL.md`.** Заміни
+- [x] **Step 2: `skills/leonard/SKILL.md`.** Заміни
 
   ```
     whether to run `ub-tools.sh install` (it downloads and runs unclebob's
@@ -351,7 +351,7 @@ Tasks 1–3 файлів не ділять.
     plan header as one line. The `unchecked:` lines go there as one line too,
     each language once with the tools that do not read it. Planning goes on.
   ```
-- [ ] **Step 3: `skills/wolowitz/references/make-it-right.md`.**
+- [x] **Step 3: `skills/wolowitz/references/make-it-right.md`.**
   - `downloads unclebob's dryer, crapper and mutator at pinned commits and runs`
     → `downloads the dmytro-rudenko forks of unclebob's dryer, crapper and
     mutator at pinned commits and runs` (перенеси рядки, щоб не довше 80
@@ -362,11 +362,11 @@ Tasks 1–3 файлів не ділять.
     comment as one line per language, naming the tools that do not read it.``
   - У Tests після речення, що закінчується на `naming it in the final PR
     comment.`, додай: ``Its `unchecked:` lines join the Structure report.``
-- [ ] **Step 4: `skills/wolowitz/references/two-dispatch.md`.** У пункті
+- [x] **Step 4: `skills/wolowitz/references/two-dispatch.md`.** У пункті
   **the mutation check.** після `` `mutator exit: 0`
   passes.`` додай речення: ``Its `unchecked:` lines stay out of the wave's `✎`
   note: Finish reports them.``
-- [ ] **Step 5: версія.**
+- [x] **Step 5: версія.**
   - `"version": "0.31.1"` → `"version": "0.32.0"` у
     `.claude-plugin/plugin.json` і `.claude-plugin/marketplace.json`.
   - У `skills/skills.test.sh` поміняй наявні перевірки 0.31.1 на 0.32.0:
@@ -374,7 +374,7 @@ Tasks 1–3 файлів не ділять.
       → `0.32.0` в обох місцях рядка;
     - `grep -qF '"version": "0.31.1"' "$ROOT/.claude-plugin/plugin.json" || fail "plugin.json: not 0.31.1"`
       → `0.32.0` в обох місцях рядка.
-- [ ] **Step 6: запусти, переконайся, що проходить.** `bash
+- [x] **Step 6: запусти, переконайся, що проходить.** `bash
   skills/skills.test.sh`: усі перевірки skills і версії `ok`. Падати можуть
   лише перевірки README і notices, поки не завершено Task 3. Після хвилі 1
   останній рядок має бути `All checks passed.`
@@ -391,10 +391,10 @@ Tasks 1–3 файлів не ділять.
 **Satisfies:** перевірки README і notices у блоці `ub-tools codemaster
 languages` (`skills/skills.test.sh`)
 
-- [ ] **Step 1: запусти, переконайся, що падає.** `bash skills/skills.test.sh`
+- [x] **Step 1: запусти, переконайся, що падає.** `bash skills/skills.test.sh`
   падає на «no dryer fork», «no codemaster language list», «still says the JS
   count».
-- [ ] **Step 2: `README.md:140`.**
+- [x] **Step 2: `README.md:140`.**
   - `Quality gates come from unclebob's [dryer](https://github.com/unclebob/dryer),
     [crapper](…) and [mutator](…).` → `Quality gates come from unclebob's dryer,
     crapper and mutator, installed from the forks
@@ -408,9 +408,9 @@ languages` (`skills/skills.test.sh`)
     C, C++) are counted and reported as `unchecked: N <language> files (<tool>
     does not read <language>)`.``
   - Решту абзацу (`PASADENA_DRYER`, `ub-tools.sh install`) не змінюй.
-- [ ] **Step 3: `README.md:229`.** `the JS count` → `the unchecked count per
+- [x] **Step 3: `README.md:229`.** `the JS count` → `the unchecked count per
   codemaster language`.
-- [ ] **Step 4: `README.uk.md:138` і `:227`.**
+- [x] **Step 4: `README.uk.md:138` і `:227`.**
   - Ті самі зміни українською. Посилання на `github.com/dmytro-rudenko/dryer`,
     `…/crapper` і `…/mutator`.
   - Речення про мови: ``З мов codemaster усі три читають TypeScript, Python, Go,
@@ -419,7 +419,7 @@ languages` (`skills/skills.test.sh`)
     `unchecked: N <мова> files (<tool> does not read <мова>)`.``
   - У `:227` заміни згадку про підрахунок JS на «кількість неперевірених файлів
     для кожної мови codemaster».
-- [ ] **Step 5: `THIRD_PARTY_NOTICES.md:348-357`.**
+- [x] **Step 5: `THIRD_PARTY_NOTICES.md:348-357`.**
   - Заголовок `## unclebob/dryer, unclebob/crapper, unclebob/mutator` і рядок
     `Copyright (C) 2026 by Robert C. Martin` лишаються як є.
   - Перше речення: `` `hooks/ub-tools.sh install` downloads and runs these
@@ -428,7 +428,7 @@ languages` (`skills/skills.test.sh`)
   - Після рядка `Sources:` додай рядок
     `Forks: <https://github.com/dmytro-rudenko/dryer>, <https://github.com/dmytro-rudenko/crapper>,`
     і наступний `<https://github.com/dmytro-rudenko/mutator>`.
-- [ ] **Step 6: запусти, переконайся, що проходить.** Після хвилі 1 `bash
+- [x] **Step 6: запусти, переконайся, що проходить.** Після хвилі 1 `bash
   skills/skills.test.sh` закінчується рядком `All checks passed.`
 
 ---
