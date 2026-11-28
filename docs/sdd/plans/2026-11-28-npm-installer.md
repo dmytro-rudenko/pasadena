@@ -195,10 +195,10 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
 - `renderConfig(existing, scripts)`: `o = parseJsonObject(existing, '<settings>')`; `o.hooks ??= {}`; for each event key, drop groups whose `hooks` are all `isOurs`, and drop our entries from mixed groups; then append, per `HOOKS` item, a group `{matcher?, hooks:[{type:'command', command: hookCommand('claude', scripts, h), timeout, async?}]}`; return `stringifyJson(o)`. Other top-level keys untouched.
 - `removeConfig`: same removal, drop empty event arrays and an empty `hooks`; return `null` when the result is `{}` and `existing` had nothing else, else the JSON.
 - `renderCommands(cmds)`: `[{path:'<name>.md', content: '---\ndescription: …\n[argument-hint: "…"\n]---\n' + body}]` (no `allowed-tools`).
-- [ ] **Step 1: failing test** — empty → 9 hook entries across 6 events with correct commands; existing with a foreign `PostToolUse` hook and `"model":"x"` → both preserved, ours appended after; render twice = once; remove → only foreign remains; remove on ours-only → `null`; invalid JSON → `ParseError`; commands output for both.
-- [ ] **Step 2: watch it fail** — module not found.
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: watch it pass** — `# fail 0`.
+- [x] **Step 1: failing test** — empty → 9 hook entries across 6 events with correct commands; existing with a foreign `PostToolUse` hook and `"model":"x"` → both preserved, ours appended after; render twice = once; remove → only foreign remains; remove on ours-only → `null`; invalid JSON → `ParseError`; commands output for both.
+- [x] **Step 2: watch it fail** — module not found.
+- [x] **Step 3: implement.**
+- [x] **Step 4: watch it pass** — `# fail 0`.
 
 ### Task 7: Codex adapter
 
@@ -220,8 +220,8 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
   (no `async` key: unconfirmed in Codex.)
 - `removeConfig`: `replaceBlock(existing, …, null)`; `null` when the result is blank.
 - `renderCommands`: `[]`.
-- [ ] **Step 1: failing test** — empty → block with 7 hook tables (SessionStart×3, UserPromptSubmit, SubagentStart, PostToolUse, SessionEnd×1); foreign `model = "o3"` line above kept byte-identical; idempotent; remove restores foreign text exactly; inline `hooks = {}` → ParseError; command with a `"` in the path is escaped.
-- [ ] **Step 2–4** — as Task 6.
+- [x] **Step 1: failing test** — empty → block with 7 hook tables (SessionStart×3, UserPromptSubmit, SubagentStart, PostToolUse, SessionEnd×1); foreign `model = "o3"` line above kept byte-identical; idempotent; remove restores foreign text exactly; inline `hooks = {}` → ParseError; command with a `"` in the path is escaped.
+- [x] **Step 2–4** — as Task 6.
 
 ### Task 8: Gemini adapter
 
@@ -233,8 +233,8 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
 **Interfaces:** Consumes Task 1 + Task 3 JSON helpers. Produces `export const gemini: Adapter`.
 - Event map: SessionStart→`SessionStart` (matchers: `startup|resume|clear` for journal/reuse, `startup` for sync); UserPromptSubmit→`BeforeAgent`; PostToolUse→`AfterTool` with matcher `run_shell_command`; SessionEnd→`SessionEnd` (only `session-end exit`, no matcher); SubagentStart and StopFailure dropped. Entry: `{matcher?, hooks:[{name:'pasadena-<script without .sh>-<first arg or "run">', type:'command', command: hookCommand('gemini', …), timeout: timeout*1000}]}`. Same merge/remove rules as Task 6 (ours = `isOurs(command)`).
 - `renderCommands`: `[{path:'<name>.toml', content}]` with `description = "<escaped>"` and `prompt = """\n<body with $ARGUMENTS and $0 replaced by {{args}}>\n"""`.
-- [ ] **Step 1: failing test** — empty → events exactly `SessionStart, BeforeAgent, AfterTool, SessionEnd`, 6 entries, timeouts in ms, names; foreign hooks and `"theme"` preserved; idempotent; remove; issue.toml prompt contains `{{args}}` and no `$0`.
-- [ ] **Step 2–4** — as Task 6.
+- [x] **Step 1: failing test** — empty → events exactly `SessionStart, BeforeAgent, AfterTool, SessionEnd`, 6 entries, timeouts in ms, names; foreign hooks and `"theme"` preserved; idempotent; remove; issue.toml prompt contains `{{args}}` and no `$0`.
+- [x] **Step 2–4** — as Task 6.
 
 ### Task 9: OpenCode adapter
 
@@ -282,8 +282,8 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
   ```
 - `removeConfig(existing)`: `null` if ours, ParseError otherwise, `null` if absent.
 - `renderCommands`: `[{path:'<name>.md', content:'---\ndescription: …\n---\n' + body with $0→$1}]`.
-- [ ] **Step 1: failing test** — render contains the header, the quoted scripts path, all four hook names; foreign existing file → ParseError; import the rendered file from a temp dir (`await import(pathToFileURL(f))`) with a stub `scripts` dir whose `hooks/nudge.sh` echoes `{"hookSpecificOutput":{"additionalContext":"N"}}` and others echo `{}`; call `chat.message` with `{parts:[]}` then `experimental.chat.system.transform` → `output.system` equals `["N"]`; `tool.execute.after({tool:'read'})` does not call journal (stub writes a marker file only when called).
-- [ ] **Step 2–4** — as Task 6.
+- [x] **Step 1: failing test** — render contains the header, the quoted scripts path, all four hook names; foreign existing file → ParseError; import the rendered file from a temp dir (`await import(pathToFileURL(f))`) with a stub `scripts` dir whose `hooks/nudge.sh` echoes `{"hookSpecificOutput":{"additionalContext":"N"}}` and others echo `{}`; call `chat.message` with `{parts:[]}` then `experimental.chat.system.transform` → `output.system` equals `["N"]`; `tool.execute.after({tool:'read'})` does not call journal (stub writes a marker file only when called).
+- [x] **Step 2–4** — as Task 6.
 
 ### Task 10: Cursor adapter (experimental)
 
@@ -295,8 +295,8 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
 **Interfaces:** Consumes Task 1 + Task 3 JSON helpers. Produces `export const cursor: Adapter`.
 - Config `{version: 1, hooks: {sessionStart: [journal session-start, reuse session-start], afterShellExecution: [journal commit]}}`; each entry `{command: hookCommand('cursor', …)}` (sync dropped: Cursor stdin has no `source`; `stop` not mapped). `version` set to 1 only when absent. Merge/remove as Task 6.
 - `renderCommands`: same as Claude's.
-- [ ] **Step 1: failing test** — empty, foreign preserved, idempotent, remove, commands.
-- [ ] **Step 2–4** — as Task 6.
+- [x] **Step 1: failing test** — empty, foreign preserved, idempotent, remove, commands.
+- [x] **Step 2–4** — as Task 6.
 
 ### Task 11: manifest, CLI, skills runner, e2e, README
 

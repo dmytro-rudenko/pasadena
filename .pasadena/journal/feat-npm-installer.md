@@ -11,10 +11,10 @@ started: 2026-11-28
 npm-пакет `pasadena` з CLI, який ставить хуки, команди й скрипти Pasadena для кількох платформ (Claude Code, Codex, OpenCode…); скіли ставить `npx skills add dmytro-rudenko/pasadena`. Готово, коли обидва кроки на кожній підтримуваній платформі дають робочий воркфлоу.
 
 ## Now
-1. Building: хвилі 0–2 закриті (`6ed8957`, `3561b79`, `d8714bc`); пакет збирається (`npm --prefix packages/cli run build`), 69 тестів зелені; acceptance → `FAILED: 4`.
-2. Нічого не блокує. GROUP_BASE: 1f0fd18.
-3. Далі: хвиля 3 — адаптери (задачі 6–10) паралельно, потім групове рев'ю хвиль 1–3 над `git diff 1f0fd18`.
-Зберегти без змін: `skills/wolowitz/SKILL.md` < 20000 байт.
+1. Building: хвилі 0–3 закриті, групове рев'ю 1–3 пройдено (2 раунди, fix-коміти 4727701…024d48a та останній task 9); 227 тестів пакета зелені; acceptance → `FAILED: 4` (N4–N7 чекають CLI).
+2. Нічого не блокує.
+3. Далі: хвиля 4 — задача 11 (manifest, args, install, cli, README), inline через amy; перевірка `bash tools/npm-installer.acceptance.sh` → `All checks passed.`
+Для задачі 11: повідомлення ParseError містять плейсхолдери `<settings>`, `<config.toml>`, `<hooks.json>`, `pasadena.js …` — підставити справжній шлях. `removeConfig` може повернути `''` (не null) — записати як є.
 
 ## Timeline
 
@@ -50,3 +50,11 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:59 ● f3d725f feat(cli): OpenCode adapter with a generated plugin
 - 21:00 ● 49607b5 chore(journal): record wave 3 commits
 - 21:03 ● d5ff54d chore(journal): record commits
+- 21:07 ● 4727701 fix(cli): review findings for task 3
+- 21:07 ● f8e4a89 fix(hooks): review findings for task 4
+- 21:07 ● fa2acea fix(cli): review findings for task 6
+- 21:07 ● e23aec1 fix(cli): review findings for task 7
+- 21:07 ● 7580000 fix(cli): review findings for task 9
+- 21:07 ● f24ac84 fix(cli): review findings for task 10
+- 21:07 ● b283cfd chore(journal): record commits
+- 21:09 ● 024d48a fix(cli): review findings for task 8
