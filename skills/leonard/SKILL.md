@@ -91,7 +91,8 @@ Gather context deliberately, so every task carries what an implementer needs:
   `<file:lines>`, do not copy them a third time. When it prints
   `unavailable (not installed`, ask the user once through `AskUserQuestion`
   whether to run `ub-tools.sh install` (it downloads the dmytro-rudenko forks
-  of unclebob's tools and runs them). Any other `unavailable` goes in the
+  of unclebob's tools and runs them, and builds kcov from source with
+  cmake and make, which takes minutes). Any other `unavailable` goes in the
   plan header as one line. The `unchecked:` lines go there as one line too,
   each language once with the tools that do not read it. Planning goes on.
 - **Foundational thinking.** Get the data shape right first: the task that

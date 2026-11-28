@@ -15,7 +15,8 @@ command that writes no coverage report would score every function at 0%.
 **Not installed.** When a run prints `unavailable (not installed`, ask the
 user once through `AskUserQuestion` whether to run `ub-tools.sh install`: it
 downloads the dmytro-rudenko forks of unclebob's dryer, crapper and mutator
-at pinned commits and runs them on this machine. On no, or on any other
+at pinned commits and runs them on this machine, and builds kcov from source
+with cmake and make, which takes minutes. On no, or on any other
 `unavailable`, skip that step and put `<tool>: skipped (<reason>)` in the
 final PR comment.
 
@@ -24,7 +25,9 @@ final PR comment.
    above, every pair at 0.8 or above. A `warning: … is not gitignored` line
    means that folder stays out of every commit. The `unchecked:` lines of
    crapper, dryer and mutator go in the final PR comment as one line per
-   language, naming the tools that do not read it.
+   language, naming the tools that do not read it. A
+   `bash coverage: unavailable (kcov not found)` line, or Bash rows showing
+   `N/A`, goes in the final PR comment as one line.
    The findings go to one fix wave per `references/two-dispatch.md`, through
    `pasadena:amy` as pin, change, prove: one task agent, who invokes amy,
    pins the current behaviour of every function the findings name in its
