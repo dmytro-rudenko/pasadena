@@ -11,10 +11,10 @@ started: 2026-11-28
 npm-пакет `pasadena` з CLI, який ставить хуки, команди й скрипти Pasadena для кількох платформ (Claude Code, Codex, OpenCode…); скіли ставить `npx skills add dmytro-rudenko/pasadena`. Готово, коли обидва кроки на кожній підтримуваній платформі дають робочий воркфлоу.
 
 ## Now
-1. Building: хвиля 0 закрита; `bash tools/npm-installer.acceptance.sh` → `FAILED: 5` (N2, N3, N8 зелені).
-2. Нічого не блокує.
-3. Далі: хвиля 1 — задачі 1 (scaffold `packages/cli`), 4 (`hooks/emit.sh`), 5 (імена скілів) паралельно.
-Зберегти без змін: поведінку `hooks/*.sh` без `PASADENA_PLATFORM`.
+1. Building: хвилі 0–1 закриті (`102fba5`, `c9ce447`, `61b1b85`); acceptance → `FAILED: 4` (N1–N3, N8 зелені).
+2. Нічого не блокує. GROUP_BASE: 1f0fd18 (групове рев'ю після хвилі 3 над хвилями 1–3).
+3. Далі: хвиля 2 — задачі 2 (`src/paths.ts`) і 3 (`src/fsops.ts`), перевірка `npm --prefix packages/cli test`.
+Зберегти без змін: `skills/wolowitz/SKILL.md` < 20000 байт (запас 3 байти).
 
 ## Timeline
 
@@ -30,3 +30,7 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:49 ✎ Хвиля 0 (inline): приймальні тести червоні як передбачено; рев'ю — 2 раунди (subshell T, npm pack з кореня, ізоляція HOME/XDG), усе виправлено
 - 20:49 ● 6923a95 test(cli): acceptance tests for the npm installer
 - 20:49 ● ce86b4c chore(plan): tick wave 0
+- 20:49 ● 18338e5 chore(journal): record wave 0 commits
+- 20:51 ● 102fba5 feat(cli): package scaffold, shared types and hook table
+- 20:52 ● c9ce447 feat(hooks): print context in each platform's hook format
+- 20:52 ● 61b1b85 docs(skills): name skills so they work outside the Claude plugin
