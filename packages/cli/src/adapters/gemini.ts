@@ -90,10 +90,10 @@ function renderConfig(existing: string | null, scripts: string): string {
 
 function removeConfig(existing: string | null): string | null {
   const o = parseJsonObject(existing, CONFIG);
-  if (o.hooks !== undefined) {
-    const hooks = hooksOf(o);
-    if (strip(hooks, true) && Object.keys(hooks).length === 0) delete o.hooks;
-  }
+  if (o.hooks === undefined) return existing;
+  const hooks = hooksOf(o);
+  if (!strip(hooks, true)) return existing;
+  if (Object.keys(hooks).length === 0) delete o.hooks;
   return Object.keys(o).length === 0 ? null : stringifyJson(o);
 }
 

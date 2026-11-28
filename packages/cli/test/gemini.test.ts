@@ -174,6 +174,30 @@ test('removeConfig on no file returns null', () => {
   assert.equal(gemini.removeConfig(null), null);
 });
 
+test('removeConfig returns the existing text byte for byte when nothing of ours is in it', () => {
+  const untouched = [
+    '{}',
+    '{}\n',
+    '{"hooks":{}}',
+    '{"hooks":{}}\n',
+    '{"hooks": {"AfterTool": []}, "theme": "dark"}',
+    '{\n\t"theme":   "dark",\n\t"hooks": {"BeforeTool": [{"hooks": [{"type": "command", "command": "echo PASADENA_PLATFORM=x"}]}]}\n}',
+    foreignSettings(),
+    foreignSettings() + '\n',
+  ];
+  for (const text of untouched) assert.equal(gemini.removeConfig(text), text);
+});
+
+test('removeConfig returns null only when something of ours was removed and nothing else is left', () => {
+  const onlyOurs = JSON.stringify({ hooks: { AfterTool: [group('run_shell_command', 'n', cmd('journal.sh', 'commit'), 1)] } });
+  assert.equal(gemini.removeConfig(onlyOurs), null);
+  assert.equal(gemini.removeConfig(null), null);
+});
+
+test('removeConfig still throws ParseError for a non-array event value even when nothing of ours is present', () => {
+  assert.throws(() => gemini.removeConfig('{"hooks":{"AfterTool":{}}}'), ParseError);
+});
+
 test('removeConfig removes our hook from a mixed group and keeps the foreign one', () => {
   const mixed = JSON.stringify({
     hooks: {
