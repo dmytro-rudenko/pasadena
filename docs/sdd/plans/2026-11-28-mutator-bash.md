@@ -753,7 +753,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 - `/home/user/pasadena/.gitignore`
 - `/home/user/pasadena/.claude-plugin/plugin.json`
 - `/home/user/pasadena/.claude-plugin/marketplace.json`
-- `/home/user/pasadena/skills/skills.test.sh` — лише два наявні рядки з версією, `:299` і `:421`
+- `/home/user/pasadena/skills/skills.test.sh` — лише три наявні перевірки версії `0.32.0`: `:299`, `:421` і цикл маніфестів біля `:442` (Ruling хвилі 0)
 
 **Depends on:** Task 0
 

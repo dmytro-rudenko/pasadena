@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-check for the ub-tools wrapper. Run: bash hooks/ub-tools.test.sh
 set -uo pipefail
-unset PASADENA_DRYER PASADENA_CRAPPER PASADENA_MUTATOR XDG_DATA_HOME
+unset PASADENA_DRYER PASADENA_CRAPPER PASADENA_MUTATOR XDG_DATA_HOME KCOV PASADENA_KCOV
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 TOOL="$DIR/ub-tools.sh"
@@ -277,6 +277,13 @@ printf '#!/usr/bin/env bash\necho "$*" >>"%s/cmake.log"\n' "$work" >"$kbin/cmake
 printf '#!/usr/bin/env bash\nexit 0\n' >"$kbin/c++"
 printf '#!/usr/bin/env bash\n[ -n "${FAKE_MAKE_FAIL:-}" ] && exit 1\nd=""; p=""; for a in "$@"; do [ "$p" = -C ] && d="$a"; p="$a"; done\nmkdir -p "$d/src"\nprintf "#!/usr/bin/env bash\\necho kcov v43\\n" >"$d/src/kcov"\nchmod +x "$d/src/kcov"\n' >"$kbin/make"
 chmod +x "$kbin/cmake" "$kbin/c++" "$kbin/make"
+for missing in c++ make; do
+  partial="$work/partial-$missing"
+  mkdir -p "$partial"
+  for t in cmake c++ make; do [ "$t" = "$missing" ] || ln -sf "$kbin/$t" "$partial/$t"; done
+  out="$(PATH="$inst:$partial:$minbin" XDG_DATA_HOME="$work/kp-$missing" bash "$TOOL" install)"
+  assert_contains "$out" "install: kcov skipped ($missing not found)" "no $missing, kcov skipped"
+done
 : >"$work/git.log"
 out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)"
 assert_contains "$out" "installed: kcov in $work/k2/pasadena/ub-tools/kcov/bin" "kcov built and installed"
