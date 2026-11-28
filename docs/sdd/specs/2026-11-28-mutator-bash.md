@@ -184,6 +184,9 @@ crapper — `No source files to analyze.`. Причина в тому, що жо
     fast-forward (§3.3). `DRYER_SHA` не змінюється.
   - `KCOV_SHA=a39874f938ce13f7a65f253120d1ec946b349ffe`,
     `KCOV_REPO=https://github.com/SimonKagstrom/kcov.git`.
+  - `KCOV_TAG=v43` (додано під час побудови): CMake kcov бере версію з
+    `git describe`, тож install отримує тег `refs/tags/v43` і робить
+    `checkout` закріпленого SHA. Без тегу збірка падала з порожньою версією.
 - **`cmd_install`**: після Python-інструментів збирає kcov.
   - Нема `cmake` або `c++` → `install: kcov skipped (cmake not found)` чи
     `(c++ not found)`; вихід 0, Python-інструменти встановлено.
@@ -208,8 +211,10 @@ crapper — `No source files to analyze.`. Причина в тому, що жо
 - **Без змін:** таблиця `LANGS` і `*_READS` (bash не мова codemaster), пороги,
   прапорці.
 - `README.md`, `README.uk.md`: bash у переліку мов crapper і mutator; install
-  збирає kcov (що потрібно; macOS — `brew install kcov` як альтернатива);
-  `PASADENA_KCOV`.
+  збирає kcov (потрібні `cmake`, `c++`, `make` і dev-бібліотеки kcov:
+  `binutils-dev libcurl4-openssl-dev zlib1g-dev libdw-dev libiberty-dev libssl-dev`);
+  `PASADENA_KCOV`. Згадку про `brew install kcov` на macOS прибрано під час
+  побудови: її не перевірено, а `#!/usr/bin/env bash` на macOS — це bash 3.2.
 - `THIRD_PARTY_NOTICES.md`: розділ `SimonKagstrom/kcov` (GPL-2.0). install
   завантажує й збирає kcov на машині користувача, pasadena його не поширює.
 - Версія `0.32.0` → `0.33.0` (`.claude-plugin/plugin.json`,
