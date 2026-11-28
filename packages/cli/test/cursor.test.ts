@@ -135,10 +135,41 @@ test('removeConfig drops an empty hooks object but keeps foreign top-level keys'
   assert.deepEqual(removed, { version: 1, model: 'x' });
 });
 
-test('removeConfig leaves foreign entries that only mention the marker mid-string', () => {
+test('removeConfig returns the existing text byte for byte when nothing of ours is found', () => {
   const foreign: Entry = { command: 'echo PASADENA_PLATFORM=cursor' };
-  const text = JSON.stringify({ version: 1, hooks: { sessionStart: [foreign] } });
-  assert.deepEqual(parse(cursor.removeConfig(text) as string), { version: 1, hooks: { sessionStart: [foreign] } });
+  const texts = [
+    JSON.stringify({ version: 1, hooks: { sessionStart: [foreign] } }), // marker only mid-string, compact formatting
+    '{"version":1,   "model":"x"}',
+    '{"version":1}', // not reduced to null: nothing of ours was removed
+    '{}',
+    '{ "hooks": {} }\n',
+    '',
+  ];
+  for (const text of texts) assert.equal(cursor.removeConfig(text), text);
+});
+
+test('removeConfig returns null only when something of ours was removed and {} or {version:1} is left', () => {
+  assert.equal(cursor.removeConfig(JSON.stringify({ hooks: ours() })), null);
+  assert.equal(cursor.removeConfig(JSON.stringify({ version: 1, hooks: ours() })), null);
+  assert.notEqual(cursor.removeConfig(JSON.stringify({ version: 2, hooks: ours() })), null);
+});
+
+test('a hooks value that is not an object is a ParseError on render and remove', () => {
+  const text = '{"hooks":[]}';
+  const message = 'cannot parse <hooks.json>: "hooks" is not an object';
+  assert.throws(() => render(text), (e: unknown) => e instanceof ParseError && e.message === message);
+  assert.throws(() => cursor.removeConfig(text), (e: unknown) => e instanceof ParseError && e.message === message);
+});
+
+test('a non-array value under any event is a ParseError on render and remove, never overwritten', () => {
+  for (const event of ['sessionStart', 'afterShellExecution', 'stop']) {
+    for (const value of ['./mine.sh', { command: './mine.sh' }, null, 5]) {
+      const text = JSON.stringify({ version: 1, hooks: { [event]: value } });
+      const message = `cannot parse <hooks.json>: "hooks.${event}" is not an array`;
+      assert.throws(() => render(text), (e: unknown) => e instanceof ParseError && e.message === message);
+      assert.throws(() => cursor.removeConfig(text), (e: unknown) => e instanceof ParseError && e.message === message);
+    }
+  }
 });
 
 const bazinga: CommandSrc = {
@@ -158,12 +189,20 @@ test('renderCommands emits one <name>.md per command, same shape as the Claude a
     {
       path: 'bazinga.md',
       content:
-        '---\ndescription: Backward-compatible alias for /pasadena\nargument-hint: "[what you want to build]"\n---\n' + bazinga.body,
+        '---\ndescription: "Backward-compatible alias for /pasadena"\nargument-hint: "[what you want to build]"\n---\n' +
+        bazinga.body,
     },
     {
       path: 'issue.md',
-      content: '---\ndescription: Take a GitHub issue into work\n---\n' + issue.body,
+      content: '---\ndescription: "Take a GitHub issue into work"\n---\n' + issue.body,
     },
+  ]);
+});
+
+test('renderCommands JSON-quotes description and argument-hint so YAML special characters survive', () => {
+  const tricky: CommandSrc = { name: 'issue', description: 'Fix: a "bug" # now', argumentHint: '[#id: "x"]', body: 'b\n' };
+  assert.deepEqual(cursor.renderCommands([tricky]), [
+    { path: 'issue.md', content: '---\ndescription: "Fix: a \\"bug\\" # now"\nargument-hint: "[#id: \\"x\\"]"\n---\nb\n' },
   ]);
 });
 
