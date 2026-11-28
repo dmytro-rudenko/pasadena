@@ -122,10 +122,10 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
   - opencode: `cfgHome/opencode/plugin/pasadena.js`, `cfgHome/opencode/command` / `D/.opencode/plugin/pasadena.js`, `D/.opencode/command`
   - cursor: `~/.cursor/hooks.json`, `~/.cursor/commands` / `D/.cursor/hooks.json`, `D/.cursor/commands`
   (`~` = env.home; use `node:path` `join`).
-- [ ] **Step 1: failing test** — table-driven: every platform × global/project with `home:'/h'`, plus `xdgDataHome:'/x'` and `xdgConfigHome:'/c'` variants; assert all five fields.
-- [ ] **Step 2: watch it fail** — `npm --prefix packages/cli test`, module not found `../src/paths.ts`.
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: watch it pass** — `# fail 0`.
+- [x] **Step 1: failing test** — table-driven: every platform × global/project with `home:'/h'`, plus `xdgDataHome:'/x'` and `xdgConfigHome:'/c'` variants; assert all five fields.
+- [x] **Step 2: watch it fail** — `npm --prefix packages/cli test`, module not found `../src/paths.ts`.
+- [x] **Step 3: implement.**
+- [x] **Step 4: watch it pass** — `# fail 0`.
 
 ### Task 3: `fsops`
 
@@ -147,10 +147,10 @@ Constraint check: 9 constraints, end state covered by Task 0: `N8 no build lefto
   //   removes any existing begin…end block (inclusive lines); appends `begin\n${block}\nend\n` when block !== null,
   //   separated by one blank line from preceding content; never touches lines outside the block
   ```
-- [ ] **Step 1: failing test** — temp dir via `mkdtempSync`: readOptional missing → null; writeAtomic creates nested dirs and leaves no `.pasadena.tmp`; parseJsonObject on `'{"a":1}'`, `null`, `''`, `'// c\n{}'` (ParseError, message starts `cannot parse`), `'[1]'` (ParseError); replaceBlock insert into null, into existing text, replace existing block (idempotent: twice = once), remove (block null) leaving foreign text byte-identical.
-- [ ] **Step 2: watch it fail** — module not found `../src/fsops.ts`.
-- [ ] **Step 3: implement.**
-- [ ] **Step 4: watch it pass** — `# fail 0`.
+- [x] **Step 1: failing test** — temp dir via `mkdtempSync`: readOptional missing → null; writeAtomic creates nested dirs and leaves no `.pasadena.tmp`; parseJsonObject on `'{"a":1}'`, `null`, `''`, `'// c\n{}'` (ParseError, message starts `cannot parse`), `'[1]'` (ParseError); replaceBlock insert into null, into existing text, replace existing block (idempotent: twice = once), remove (block null) leaving foreign text byte-identical.
+- [x] **Step 2: watch it fail** — module not found `../src/fsops.ts`.
+- [x] **Step 3: implement.**
+- [x] **Step 4: watch it pass** — `# fail 0`.
 
 ### Task 4: platform-aware output in `hooks/*.sh`
 

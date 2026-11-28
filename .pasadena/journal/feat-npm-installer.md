@@ -11,10 +11,10 @@ started: 2026-11-28
 npm-пакет `pasadena` з CLI, який ставить хуки, команди й скрипти Pasadena для кількох платформ (Claude Code, Codex, OpenCode…); скіли ставить `npx skills add dmytro-rudenko/pasadena`. Готово, коли обидва кроки на кожній підтримуваній платформі дають робочий воркфлоу.
 
 ## Now
-1. Building: хвилі 0–1 закриті (`102fba5`, `c9ce447`, `61b1b85`); acceptance → `FAILED: 4` (N1–N3, N8 зелені).
-2. Нічого не блокує. GROUP_BASE: 1f0fd18 (групове рев'ю після хвилі 3 над хвилями 1–3).
-3. Далі: хвиля 2 — задачі 2 (`src/paths.ts`) і 3 (`src/fsops.ts`), перевірка `npm --prefix packages/cli test`.
-Зберегти без змін: `skills/wolowitz/SKILL.md` < 20000 байт (запас 3 байти).
+1. Building: хвилі 0–2 закриті (`6ed8957`, `3561b79`, `d8714bc`); пакет збирається (`npm --prefix packages/cli run build`), 69 тестів зелені; acceptance → `FAILED: 4`.
+2. Нічого не блокує. GROUP_BASE: 1f0fd18.
+3. Далі: хвиля 3 — адаптери (задачі 6–10) паралельно, потім групове рев'ю хвиль 1–3 над `git diff 1f0fd18`.
+Зберегти без змін: `skills/wolowitz/SKILL.md` < 20000 байт.
 
 ## Timeline
 
@@ -36,3 +36,7 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:52 ● 61b1b85 docs(skills): name skills so they work outside the Claude plugin
 - 20:52 ✎ Хвиля 1: scaffold+типи, emit.sh, імена скілів — усі Gate green; Ruling: reviewer-prompt.md додано до задачі 5 (рядок 24 під правилом); wolowitz/SKILL.md 19997 байт — 3 байти до ліміту
 - 20:53 ● cf195f6 chore(plan): tick wave 1
+- 20:53 ● 6fe07c6 chore(journal): record wave 1 commits
+- 20:54 ● 6ed8957 feat(cli): resolve per-platform install paths
+- 20:55 ● 3561b79 feat(cli): atomic writes, strict JSON parsing and marked blocks
+- 20:55 ● d8714bc fix(cli): load Node type definitions explicitly
