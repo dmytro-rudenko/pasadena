@@ -108,6 +108,26 @@ test('parseJsonObject rejects non-object JSON (array, scalar, null literal) with
   }
 });
 
+test('parseJsonObject maps whitespace-only text to an empty object', () => {
+  for (const text of ['\n', '  \n', '\r\n\t ']) {
+    assert.deepEqual(parseJsonObject(text, '/p/settings.json'), {}, JSON.stringify(text));
+  }
+});
+
+test('parseJsonObject maps a lone UTF-8 BOM, with or without whitespace, to an empty object', () => {
+  for (const text of ['﻿', '﻿\n', '﻿  ']) {
+    assert.deepEqual(parseJsonObject(text, '/p/settings.json'), {}, JSON.stringify(text));
+  }
+});
+
+test('parseJsonObject strips a leading UTF-8 BOM before parsing', () => {
+  assert.deepEqual(parseJsonObject('﻿{"a":1}\n', '/p/settings.json'), { a: 1 });
+});
+
+test('parseJsonObject still rejects a comment after a BOM', () => {
+  parseErrorFor('﻿// c\n{}', '/p/settings.json');
+});
+
 test('stringifyJson indents with two spaces and ends with one newline', () => {
   assert.equal(stringifyJson({ a: 1, b: [2] }), '{\n  "a": 1,\n  "b": [\n    2\n  ]\n}\n');
 });
@@ -151,4 +171,35 @@ test('replaceBlock removal keeps foreign lines on both sides of a block', () => 
 test('replaceBlock removal on text without our block returns it unchanged', () => {
   const foreign = 'a = 1\n\n# some other comment\nb = 2\n';
   assert.equal(replaceBlock(foreign, BEGIN, END, null), foreign);
+});
+
+test('replaceBlock matches marker lines that end with CR, so a second install adds no second block', () => {
+  const crlf = 'a = 1\r\n\r\n# >>> pasadena >>>\r\nold\r\n# <<< pasadena <<<\r\n';
+  const replaced = replaceBlock(crlf, BEGIN, END, 'new');
+  assert.equal(replaced, 'a = 1\r\n\r\n# >>> pasadena >>>\r\nnew\r\n# <<< pasadena <<<\r\n');
+  assert.equal(replaced.split(BEGIN).length - 1, 1, 'exactly one block');
+});
+
+test('replaceBlock writes the block with CRLF when the foreign text uses CRLF, and stays idempotent', () => {
+  const foreign = 'a = 1\r\nb = 2\r\n';
+  const once = replaceBlock(foreign, BEGIN, END, 'x = 1\ny = 2');
+  assert.equal(once, `a = 1\r\nb = 2\r\n\r\n${BEGIN}\r\nx = 1\r\ny = 2\r\n${END}\r\n`);
+  assert.ok(!/(?<!\r)\n/.test(once), 'no bare LF anywhere');
+  assert.equal(replaceBlock(once, BEGIN, END, 'x = 1\ny = 2'), once);
+  assert.equal(replaceBlock(once, BEGIN, END, null), foreign);
+});
+
+test('replaceBlock insert then remove returns the foreign text byte-for-byte', () => {
+  const cases = ['x', 'x\n', 'a\n\n', 'a\n\n\n', '\n', 'x\r\n', 'x\r\n\r\n', 'a = 1\n[t]\nb = 2', ''];
+  for (const foreign of cases) {
+    const installed = replaceBlock(foreign, BEGIN, END, 'x = 1');
+    assert.equal(installed.split(BEGIN).length - 1, 1, `one block in ${JSON.stringify(installed)}`);
+    assert.equal(replaceBlock(installed, BEGIN, END, null), foreign, JSON.stringify(foreign));
+    assert.equal(replaceBlock(installed, BEGIN, END, 'x = 1'), installed, `idempotent ${JSON.stringify(foreign)}`);
+  }
+});
+
+test('replaceBlock into text without a trailing newline keeps one blank line before the block', () => {
+  const out = replaceBlock('x', BEGIN, END, 'x = 1');
+  assert.ok(out.startsWith(`x\n\n${BEGIN}\nx = 1\n${END}`), JSON.stringify(out));
 });
