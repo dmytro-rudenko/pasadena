@@ -363,7 +363,7 @@ assert_contains "$out" "KCOV=unset" "bad PASADENA_KCOV passes no KCOV"
 out="$(cd "$proj" && PATH="$minbin" XDG_DATA_HOME="$work/k2" PASADENA_CRAPPER="$fakebin/fake-kenv" bash "$TOOL" crapper src)"
 assert_contains "$out" "KCOV=$work/k2/pasadena/ub-tools/kcov/bin/kcov" "installed kcov is found under UB_HOME"
 for dir in target/ .metrics/ coverage/; do
-  grep -qxF "$dir" "$DIR/../.gitignore" && echo "  ok  — .gitignore has $dir" ||
+  grep -qxF "$dir" "$DIR/../../../.gitignore" && echo "  ok  — .gitignore has $dir" ||
     { echo "  FAIL — .gitignore has $dir"; fails=$((fails + 1)); }
 done
 
