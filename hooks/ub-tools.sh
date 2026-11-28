@@ -80,10 +80,15 @@ split_args() {
       TOOL_ARGS+=("$arg")
     fi
   done
-  case "${#rest[@]}" in
+  CMD="$(join_command ${rest[@]+"${rest[@]}"})"
+}
+
+# join_command <word>...: one word as it is, several words shell-quoted.
+join_command() {
+  case "$#" in
     0) ;;
-    1) CMD="${rest[0]}" ;;
-    *) CMD="$(printf '%q ' "${rest[@]}")"; CMD="${CMD% }" ;;
+    1) printf '%s' "$1" ;;
+    *) local cmd; cmd="$(printf '%q ' "$@")"; printf '%s' "${cmd% }" ;;
   esac
 }
 
