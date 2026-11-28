@@ -34,3 +34,5 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:51 ● 102fba5 feat(cli): package scaffold, shared types and hook table
 - 20:52 ● c9ce447 feat(hooks): print context in each platform's hook format
 - 20:52 ● 61b1b85 docs(skills): name skills so they work outside the Claude plugin
+- 20:52 ✎ Хвиля 1: scaffold+типи, emit.sh, імена скілів — усі Gate green; Ruling: reviewer-prompt.md додано до задачі 5 (рядок 24 під правилом); wolowitz/SKILL.md 19997 байт — 3 байти до ліміту
+- 20:53 ● cf195f6 chore(plan): tick wave 1
