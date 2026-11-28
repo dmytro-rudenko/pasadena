@@ -58,3 +58,6 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:07 ● f24ac84 fix(cli): review findings for task 10
 - 21:07 ● b283cfd chore(journal): record commits
 - 21:09 ● 024d48a fix(cli): review findings for task 8
+- 21:09 ✎ Групове рев'ю хвиль 1–3: 10 знахідок + 3 у раунді 2, виправлено; Rulings: рядок «Plugin scripts live beside» у зведенні з журналом — свідомо; лапки в description — свідомо; parked: OpenCode-контекст без sessionID у chat.message лишається в спільній черзі
+- 21:09 ● 6412445 fix(cli): review findings for task 9, round 2
+- 21:09 ● b427edb chore(plan): tick wave 3
