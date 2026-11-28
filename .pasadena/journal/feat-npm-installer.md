@@ -48,3 +48,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:58 ● 4475ecd feat(cli): Gemini CLI adapter
 - 20:59 ● 323c5f4 feat(cli): Codex adapter
 - 20:59 ● f3d725f feat(cli): OpenCode adapter with a generated plugin
+- 21:00 ● 49607b5 chore(journal): record wave 3 commits
