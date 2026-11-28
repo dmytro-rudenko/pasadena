@@ -12,6 +12,8 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# The full plugin the lean copy is checked against.
+FULL="$ROOT/plugins/pasadena"
 arg="${1:-directory/pasadena}"
 case "$arg" in
   /*) LEAN="$arg" ;;
@@ -172,13 +174,13 @@ while IFS= read -r line; do
     "< "*) report "$LEAN/skills" "skill missing: ${line#< }" ;;
     "> "*) report "$LEAN/skills" "skill extra: ${line#> }" ;;
   esac
-done < <(diff <(skill_set "$ROOT/skills") <(skill_set "$LEAN/skills"))
+done < <(diff <(skill_set "$FULL/skills") <(skill_set "$LEAN/skills"))
 
 # 10. frontmatter fields identical to the root skill
 for lf in "$LEAN"/skills/*/SKILL.md; do
   [ -f "$lf" ] || continue
   s="$(basename "$(dirname "$lf")")"
-  rf="$ROOT/skills/$s/SKILL.md"
+  rf="$FULL/skills/$s/SKILL.md"
   [ -f "$rf" ] || continue
   for field in name description model effort; do
     if [ "$(frontmatter "$lf" | grep -m1 "^$field:")" != "$(frontmatter "$rf" | grep -m1 "^$field:")" ]; then
@@ -189,13 +191,13 @@ done
 
 # 11. verbatim copies
 VERBATIM=(
-  "commands/bazinga.md=.claude/commands/bazinga.md"
-  ".claude-plugin/icon.png=.claude-plugin/icon.png"
+  "commands/bazinga.md=plugins/pasadena/.claude/commands/bazinga.md"
+  ".claude-plugin/icon.png=plugins/pasadena/.claude-plugin/icon.png"
   "LICENSE=LICENSE"
-  "skills/wolowitz/implementer-prompt.md=skills/wolowitz/implementer-prompt.md"
-  "skills/wolowitz/reviewer-prompt.md=skills/wolowitz/reviewer-prompt.md"
-  "skills/wolowitz/test-writer-prompt.md=skills/wolowitz/test-writer-prompt.md"
-  "skills/sheldon/builder-check-prompt.md=skills/sheldon/builder-check-prompt.md"
+  "skills/wolowitz/implementer-prompt.md=plugins/pasadena/skills/wolowitz/implementer-prompt.md"
+  "skills/wolowitz/reviewer-prompt.md=plugins/pasadena/skills/wolowitz/reviewer-prompt.md"
+  "skills/wolowitz/test-writer-prompt.md=plugins/pasadena/skills/wolowitz/test-writer-prompt.md"
+  "skills/sheldon/builder-check-prompt.md=plugins/pasadena/skills/sheldon/builder-check-prompt.md"
 )
 for pair in "${VERBATIM[@]}"; do
   lp="${pair%%=*}"

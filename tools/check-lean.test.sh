@@ -34,21 +34,22 @@ EOF
 fresh() {
   T="$WORK/case$RANDOM$RANDOM"
   L="$T/directory/pasadena"
-  mkdir -p "$T/tools" "$T/.claude/commands" "$T/.claude-plugin"
+  F="$T/plugins/pasadena"
+  mkdir -p "$T/tools" "$F/.claude/commands" "$F/.claude-plugin"
   cp "$SCRIPT" "$T/tools/check-lean.sh" 2>/dev/null || : >"$T/tools/check-lean.sh"
-  cp "$REPO/.claude-plugin/icon.png" "$T/.claude-plugin/icon.png"
+  cp "$REPO/plugins/pasadena/.claude-plugin/icon.png" "$F/.claude-plugin/icon.png"
   printf 'MIT License\n' >"$T/LICENSE"
-  printf -- '---\ndescription: alias\n---\n\nUse pasadena.\n' >"$T/.claude/commands/bazinga.md"
-  for s in alpha sheldon wolowitz; do skill "$T/skills/$s/SKILL.md" "$s"; done
-  for p in implementer reviewer test-writer; do printf '# %s\n' "$p" >"$T/skills/wolowitz/$p-prompt.md"; done
-  printf '# builder\n' >"$T/skills/sheldon/builder-check-prompt.md"
+  printf -- '---\ndescription: alias\n---\n\nUse pasadena.\n' >"$F/.claude/commands/bazinga.md"
+  for s in alpha sheldon wolowitz; do skill "$F/skills/$s/SKILL.md" "$s"; done
+  for p in implementer reviewer test-writer; do printf '# %s\n' "$p" >"$F/skills/wolowitz/$p-prompt.md"; done
+  printf '# builder\n' >"$F/skills/sheldon/builder-check-prompt.md"
 
   mkdir -p "$L/.claude-plugin" "$L/commands"
   printf '{"name":"pasadena","version":"0.32.0"}\n' >"$L/.claude-plugin/plugin.json"
-  cp "$T/.claude-plugin/icon.png" "$L/.claude-plugin/icon.png"
+  cp "$F/.claude-plugin/icon.png" "$L/.claude-plugin/icon.png"
   cp "$T/LICENSE" "$L/LICENSE"
-  cp "$T/.claude/commands/bazinga.md" "$L/commands/bazinga.md"
-  cp -R "$T/skills" "$L/skills"
+  cp "$F/.claude/commands/bazinga.md" "$L/commands/bazinga.md"
+  cp -R "$F/skills" "$L/skills"
 }
 
 # check <name> <expected exit> [substring] — runs the fixture's script.
@@ -121,9 +122,9 @@ fresh; sed -i 's/^description: d alpha$/description: changed/' "$L/skills/alpha/
 check "10 frontmatter differs" 1 "directory/pasadena/skills/alpha/SKILL.md: frontmatter description differs from root"
 
 fresh; printf 'extra\n' >>"$L/commands/bazinga.md"
-check "11 verbatim copy differs" 1 "directory/pasadena/commands/bazinga.md: differs from root .claude/commands/bazinga.md"
-fresh; printf '# builder\n' >"$L/skills/sheldon/builder-check-prompt.md"; rm "$T/skills/sheldon/builder-check-prompt.md"
-check "11 root counterpart missing" 1 "directory/pasadena/skills/sheldon/builder-check-prompt.md: root counterpart missing: skills/sheldon/builder-check-prompt.md"
+check "11 verbatim copy differs" 1 "directory/pasadena/commands/bazinga.md: differs from root plugins/pasadena/.claude/commands/bazinga.md"
+fresh; printf '# builder\n' >"$L/skills/sheldon/builder-check-prompt.md"; rm "$F/skills/sheldon/builder-check-prompt.md"
+check "11 root counterpart missing" 1 "directory/pasadena/skills/sheldon/builder-check-prompt.md: root counterpart missing: plugins/pasadena/skills/sheldon/builder-check-prompt.md"
 
 # Fix wave: real YAML frontmatter forms for check 6.
 G="directory/pasadena/skills/alpha/SKILL.md: allowed-tools grants Bash(git push *)"
@@ -154,10 +155,10 @@ check "14 .git is not exempt" 1 "directory/pasadena/skills/alpha/.git/x.sh: file
 fresh; : >"$L/skills/alpha/empty.md"
 check "15 empty file" 0 "check-lean: ok"
 
-fresh; skill "$T/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
+fresh; skill "$F/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
 printf '\nsee pasadena:amy-style guide\n' >>"$L/skills/alpha/SKILL.md"
 check "9b skill name followed by suffix" 0 "check-lean: ok"
-fresh; skill "$T/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
+fresh; skill "$F/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
 printf '\nsee pasadena:ghost-x\n' >>"$L/skills/alpha/SKILL.md"
 check "9c hyphenated unknown skill" 1 "directory/pasadena/skills/alpha/SKILL.md: unknown skill pasadena:ghost-x"
 

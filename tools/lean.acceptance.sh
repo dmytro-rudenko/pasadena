@@ -31,18 +31,13 @@ else
   printf '%s\n' "$a3_out" | tail -5 | sed 's/^/        /'
 fi
 
-trunk=main
-git rev-parse -q --verify "$trunk" >/dev/null || trunk=origin/main
-if ! git rev-parse -q --verify "$trunk" >/dev/null; then
-  fail "A4 root unchanged — neither main nor origin/main resolves"
-elif ! a4_out="$(git diff --stat "$trunk" -- .claude-plugin hooks proto skills .claude 2>&1)"; then
-  fail "A4 root unchanged — git diff failed"
-  printf '%s\n' "$a4_out" | tail -5 | sed 's/^/        /'
-elif [ -z "$a4_out" ]; then
-  pass "A4 root unchanged (vs $trunk)"
+a4_out=""
+if a4_out="$(timeout 120 claude plugin validate plugins/pasadena 2>&1)" &&
+  printf '%s\n' "$a4_out" | tail -1 | grep -q 'Validation passed'; then
+  pass "A4 full plugin in plugins/pasadena validates"
 else
-  fail "A4 root unchanged (vs $trunk)"
-  printf '%s\n' "$a4_out" | tail -10 | sed 's/^/        /'
+  fail "A4 full plugin in plugins/pasadena validates"
+  printf '%s\n' "$a4_out" | tail -5 | sed 's/^/        /'
 fi
 
 expected="$(LC_ALL=C sort <<'LIST'

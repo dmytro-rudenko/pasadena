@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-check for skill frontmatter. Run: bash skills/skills.test.sh
+# Self-check for skill frontmatter. Run: bash plugins/pasadena/skills/skills.test.sh
 set -uo pipefail
 
 SKILLS="$(cd "$(dirname "$0")" && pwd)"
@@ -67,7 +67,8 @@ for dir in "$SKILLS"/*/; do
   esac
 done
 
-ROOT="$(cd "$SKILLS/.." && pwd)"
+PLUGIN="$(cd "$SKILLS/.." && pwd)"
+ROOT="$(cd "$PLUGIN/../.." && pwd)"
 entrypoints="pasadena journal"
 adapted="leslie bernie stuart"
 
@@ -114,12 +115,12 @@ require sheldon "pasadena:amy"
 
 echo "Claude Code only"
 before=$fails
-for path in .codex-plugin .agents/plugins/marketplace.json hooks/hooks.json; do
+for path in .codex-plugin .agents/plugins/marketplace.json plugins/pasadena/hooks/hooks.json plugins/pasadena/.codex-plugin; do
   [ ! -e "$ROOT/$path" ] || fail "$path: Codex artifact still present"
 done
-hosted="$(git -C "$ROOT" grep -l -E '\.codex-plugin|Codex plan mode|Codex workflow' -- ':!docs/sdd' ':!skills/skills.test.sh')"
+hosted="$(git -C "$ROOT" grep -l -E '\.codex-plugin|Codex plan mode|Codex workflow' -- ':!docs/sdd' ':!plugins/pasadena/skills/skills.test.sh')"
 [ -z "$hosted" ] || fail "Codex host support mentioned in: $(tr '\n' ' ' <<<"$hosted")"
-hosts="$(git -C "$ROOT" grep -l 'host does not prefix' -- skills ':!skills/skills.test.sh')"
+hosts="$(git -C "$ROOT" grep -l 'host does not prefix' -- plugins/pasadena/skills ':!plugins/pasadena/skills/skills.test.sh')"
 [ -z "$hosts" ] || fail "host-neutral skill wording remains in: $(tr '\n' ' ' <<<"$hosts")"
 [ "$fails" -eq "$before" ] && ok "no Codex host support left"
 
@@ -148,7 +149,7 @@ else
   fail "skills/wolowitz/implementer-prompt-codex.md: missing"
 fi
 for readme in README.md README.uk.md; do
-  for needle in PASADENA_CODEX_IDLE PASADENA_CODEX_CMD_IDLE PASADENA_CODEX_MODEL "bash hooks/codex.test.sh"; do
+  for needle in PASADENA_CODEX_IDLE PASADENA_CODEX_CMD_IDLE PASADENA_CODEX_MODEL "bash plugins/pasadena/hooks/codex.test.sh"; do
     grep -qF -- "$needle" "$ROOT/$readme" || fail "$readme: missing \"$needle\""
   done
 done
@@ -157,7 +158,7 @@ done
 echo "Reuse hook"
 before=$fails
 for readme in README.md README.uk.md; do
-  for needle in PASADENA_REUSE= PASADENA_REUSE_HINT PASADENA_REUSE_SKIP "bash hooks/reuse.test.sh" '`SubagentStart`'; do
+  for needle in PASADENA_REUSE= PASADENA_REUSE_HINT PASADENA_REUSE_SKIP "bash plugins/pasadena/hooks/reuse.test.sh" '`SubagentStart`'; do
     grep -qF -- "$needle" "$ROOT/$readme" || fail "$readme: missing \"$needle\""
   done
 done
@@ -168,7 +169,7 @@ grep -qF "Pasadena використовує шість hooks" "$ROOT/README.uk.m
 echo "Sync hook"
 before=$fails
 for readme in README.md README.uk.md; do
-  for needle in PASADENA_SYNC=0 "bash hooks/sync.test.sh"; do
+  for needle in PASADENA_SYNC=0 "bash plugins/pasadena/hooks/sync.test.sh"; do
     grep -qF -- "$needle" "$ROOT/$readme" || fail "$readme: missing \"$needle\""
   done
 done
@@ -190,7 +191,7 @@ require wolowitz "codex.sh cost add"
 require wolowitz "codex review: skipped (codex-mode full)"
 require amy "codex.sh red"
 require amy "codex.sh budget"
-mode_cmd="$ROOT/.claude/commands/codex-mode.md"
+mode_cmd="$PLUGIN/.claude/commands/codex-mode.md"
 if [ -f "$mode_cmd" ]; then
   for needle in "argument-hint:" "codex.sh mode set" "journal.sh codex-mode" "--branch"; do
     grep -qF -- "$needle" "$mode_cmd" || fail ".claude/commands/codex-mode.md: missing \"$needle\""
@@ -207,7 +208,7 @@ done
 
 echo "Issue command"
 before=$fails
-issue_cmd="$ROOT/.claude/commands/issue.md"
+issue_cmd="$PLUGIN/.claude/commands/issue.md"
 if [ -f "$issue_cmd" ]; then
   for needle in "argument-hint:" "gh issue view" "\$0" "pasadena"; do
     grep -qF -- "$needle" "$issue_cmd" || fail ".claude/commands/issue.md: missing \"$needle\""
@@ -295,7 +296,7 @@ grep -qF '| Task agent, `complex` task, round 3, final fix | `opus` | `high` |' 
 grep -qF '| Task agent, `complex`-задача, раунд 3, фінальний fix | `opus` | `high` |' "$ROOT/README.uk.md" || fail "README.uk.md: no task agent row"
 ! grep -qF 'stays on your own settings' "$ROOT/README.md" || fail "README.md: the main session still stays on the user's settings"
 ! grep -qF 'лишається на ваших налаштуваннях' "$ROOT/README.uk.md" || fail "README.uk.md: the main session still stays on the user's settings"
-for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
   grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
 done
 grep -qF '2026-11-02-skill-frontmatter-models.md' "$ROOT/docs/sdd/specs/2026-11-01-skill-model-routing.md" ||
@@ -416,9 +417,9 @@ grep -qF 'unclebob/dryer' "$ROOT/THIRD_PARTY_NOTICES.md" || fail "dryer: not cre
 for readme in README.md README.uk.md; do
   grep -qF 'ub-tools.sh install' "$ROOT/$readme" || fail "$readme: no ub-tools.sh install"
   grep -qF 'PASADENA_DRYER' "$ROOT/$readme" || fail "$readme: no PASADENA_DRYER"
-  grep -qF 'bash hooks/ub-tools.test.sh' "$ROOT/$readme" || fail "$readme: no ub-tools check"
+  grep -qF 'bash plugins/pasadena/hooks/ub-tools.test.sh' "$ROOT/$readme" || fail "$readme: no ub-tools check"
 done
-grep -qF '"version": "0.33.0"' "$ROOT/.claude-plugin/plugin.json" || fail "plugin.json: not 0.33.0"
+grep -qF '"version": "0.33.0"' "$PLUGIN/.claude-plugin/plugin.json" || fail "plugin.json: not 0.33.0"
 [ "$fails" -eq "$before" ] && ok "ub-mode quality gates checked"
 
 echo "ub-tools codemaster languages"
@@ -438,7 +439,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'C++' "$ROOT/$readme" || fail "$readme: no codemaster language list"
 done
 ! grep -qF 'the JS count' "$ROOT/README.md" || fail "README.md: still says the JS count"
-for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
   grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
 done
 [ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
@@ -450,7 +451,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'kcov' "$ROOT/$readme" || fail "$readme: no kcov"
   grep -qF 'PASADENA_KCOV' "$ROOT/$readme" || fail "$readme: no PASADENA_KCOV"
 done
-for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
   grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
 done
 [ "$fails" -eq "$before" ] && ok "bash and kcov checked"
@@ -563,7 +564,7 @@ require amy 'every end-state constraint test passes'
 [ "$fails" -eq "$before" ] && ok "global constraints checked"
 
 echo "Manifest versions"
-manifests=".claude-plugin/plugin.json .claude-plugin/marketplace.json"
+manifests="plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json"
 before=$fails
 for manifest in $manifests; do
   count="$(grep -c '"version"' "$ROOT/$manifest")"
