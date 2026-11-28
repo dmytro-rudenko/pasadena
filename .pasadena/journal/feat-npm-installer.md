@@ -40,3 +40,5 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 20:54 ● 6ed8957 feat(cli): resolve per-platform install paths
 - 20:55 ● 3561b79 feat(cli): atomic writes, strict JSON parsing and marked blocks
 - 20:55 ● d8714bc fix(cli): load Node type definitions explicitly
+- 20:55 ✎ Хвиля 2: paths і fsops зелені; Ruling: tsconfig types:[node] (TS 7 не підхоплює @types/node сам) — окремий fix-коміт d8714bc
+- 20:55 ● d16b6b4 chore(plan): tick wave 2
