@@ -61,3 +61,6 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:09 ● 6412445 fix(cli): review findings for task 9, round 2
 - 21:09 ● b427edb chore(plan): tick wave 3
 - 21:10 ● e13b9cd chore(journal): record wave 3 commits
+- 21:17 ✎ Хвиля 4: CLI готовий, acceptance 8/8; Ruling: задача 11 віддана агенту, не inline (обсяг і контекст контролера); синтаксис npx skills remove не перевірено
+- 21:17 ● fbed1a6 feat(cli): install, uninstall and status commands
+- 21:17 ● 039563a chore(plan): tick wave 4
