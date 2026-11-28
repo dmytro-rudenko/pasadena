@@ -443,6 +443,18 @@ for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
 done
 [ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
 
+echo "bash and kcov"
+before=$fails
+grep -qF 'SimonKagstrom/kcov' "$ROOT/THIRD_PARTY_NOTICES.md" || fail "THIRD_PARTY_NOTICES.md: no kcov"
+for readme in README.md README.uk.md; do
+  grep -qF 'kcov' "$ROOT/$readme" || fail "$readme: no kcov"
+  grep -qF 'PASADENA_KCOV' "$ROOT/$readme" || fail "$readme: no PASADENA_KCOV"
+done
+for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+  grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
+done
+[ "$fails" -eq "$before" ] && ok "bash and kcov checked"
+
 echo "Folded subagents"
 before=$fails
 require_ref_flat two-dispatch.md 'Send the same agent, through `SendMessage`,'

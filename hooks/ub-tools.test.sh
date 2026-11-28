@@ -262,6 +262,54 @@ missing="$(
   echo "  ok  — wrapper names no unclebob/ source" ||
   { echo "  FAIL — wrapper names no unclebob/ source"; fails=$((fails + 1)); }
 
+echo "== bash and kcov =="
+minbin="$work/minbin"
+mkdir -p "$minbin"
+for c in bash mkdir rm cp chmod env tr cat dirname sed wc find mktemp git python3; do
+  [ -e "$inst/$c" ] || ln -sf "$(PATH=/usr/bin:/bin command -v "$c")" "$minbin/$c"
+done
+out="$(PATH="$inst:$minbin" XDG_DATA_HOME="$work/k1" bash "$TOOL" install)"
+assert_contains "$out" "install: kcov skipped (cmake not found)" "no cmake, kcov skipped"
+assert_contains "$out" "installed: dryer crapper mutator" "python tools still installed without cmake"
+kbin="$work/kbin"
+mkdir -p "$kbin"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s/cmake.log"\n' "$work" >"$kbin/cmake"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$kbin/c++"
+printf '#!/usr/bin/env bash\n[ -n "${FAKE_MAKE_FAIL:-}" ] && exit 1\nd=""; p=""; for a in "$@"; do [ "$p" = -C ] && d="$a"; p="$a"; done\nmkdir -p "$d/src"\nprintf "#!/usr/bin/env bash\\necho kcov v43\\n" >"$d/src/kcov"\nchmod +x "$d/src/kcov"\n' >"$kbin/make"
+chmod +x "$kbin/cmake" "$kbin/c++" "$kbin/make"
+: >"$work/git.log"
+out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)"
+assert_contains "$out" "installed: kcov in $work/k2/pasadena/ub-tools/kcov/bin" "kcov built and installed"
+assert_contains "$(cat "$work/git.log")" "https://github.com/SimonKagstrom/kcov.git a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov fetched at its pinned SHA"
+assert_contains "$("$work/k2/pasadena/ub-tools/kcov/bin/kcov" --version)" "kcov v43" "installed kcov runs"
+: >"$work/cmake.log"
+out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)"
+assert_contains "$out" "installed: kcov in" "kcov v43 already there"
+[ ! -s "$work/cmake.log" ] && echo "  ok  — present kcov v43 is not rebuilt" ||
+  { echo "  FAIL — present kcov v43 is not rebuilt"; fails=$((fails + 1)); }
+out="$(FAKE_MAKE_FAIL=1 PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k3" bash "$TOOL" install)"
+assert_contains "$out" "install: kcov build failed (see $work/k3/pasadena/ub-tools/kcov/build.log)" "failed kcov build reported"
+cat >"$fakebin/fake-kenv" <<'EOF'
+#!/usr/bin/env bash
+echo "KCOV=${KCOV:-unset}"
+EOF
+chmod +x "$fakebin/fake-kenv"
+printf '#!/usr/bin/env bash\necho kcov v43\n' >"$work/mykcov"
+chmod +x "$work/mykcov"
+out="$(cd "$proj" && PASADENA_KCOV="$work/mykcov" PASADENA_CRAPPER="$fakebin/fake-kenv" bash "$TOOL" crapper src)"
+assert_contains "$out" "KCOV=$work/mykcov" "PASADENA_KCOV reaches crapper as KCOV"
+out="$(cd "$proj" && PASADENA_KCOV="$work/mykcov" PASADENA_MUTATOR="$fakebin/fake-kenv" bash "$TOOL" mutator --scan src)"
+assert_contains "$out" "KCOV=$work/mykcov" "PASADENA_KCOV reaches mutator as KCOV"
+out="$(cd "$proj" && PASADENA_KCOV="$work/nokcov" PASADENA_CRAPPER="$fakebin/fake-kenv" bash "$TOOL" crapper src)"
+assert_contains "$out" "kcov: unavailable (PASADENA_KCOV is not executable)" "bad PASADENA_KCOV says unavailable"
+assert_contains "$out" "KCOV=unset" "bad PASADENA_KCOV passes no KCOV"
+out="$(cd "$proj" && PATH="$minbin" XDG_DATA_HOME="$work/k2" PASADENA_CRAPPER="$fakebin/fake-kenv" bash "$TOOL" crapper src)"
+assert_contains "$out" "KCOV=$work/k2/pasadena/ub-tools/kcov/bin/kcov" "installed kcov is found under UB_HOME"
+for dir in target/ .metrics/ coverage/; do
+  grep -qxF "$dir" "$DIR/../.gitignore" && echo "  ok  — .gitignore has $dir" ||
+    { echo "  FAIL — .gitignore has $dir"; fails=$((fails + 1)); }
+done
+
 rm -rf "$work"
 
 echo
