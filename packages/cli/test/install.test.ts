@@ -6,6 +6,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readCommands, run } from '../src/install.ts';
 import { resolvePaths } from '../src/paths.ts';
 import { hookCommand } from '../src/hooks.ts';
@@ -19,7 +20,8 @@ import { cursor } from '../src/adapters/cursor.ts';
 
 const VERSION = '0.32.0';
 const ADAPTERS: Record<Platform, Adapter> = { claude, codex, gemini, opencode, cursor };
-const SKILLS_ADD = ['--yes', 'skills', 'add', `dmytro-rudenko/pasadena#v${VERSION}`];
+const SKILLS_ADD = ['--yes', 'skills', 'add', `dmytro-rudenko/pasadena#v${VERSION}`, '-y'];
+const SKILL_NAMES = 'amy bernie journal leonard leslie pasadena penny raj sheldon stuart wolowitz';
 
 // The fake command sources and what install must parse them into.
 const BAZINGA_MD = '---\ndescription: Fake alias for /pasadena\nargument-hint: "[what you want]"\n---\n\n/bazinga body $ARGUMENTS\n';
@@ -86,6 +88,32 @@ function snapshot(dir: string): Record<string, string> {
 
 function manifest(t: ReturnType<typeof setup>): Array<Record<string, unknown>> {
   return JSON.parse(readFileSync(t.paths('claude').manifest, 'utf8'));
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+// Writes ~/.claude/plugins/installed_plugins.json (or under another claude config dir).
+function writePlugins(t: ReturnType<typeof setup>, text: string, claudeDir = join(t.home, '.claude')): void {
+  mkdirSync(join(claudeDir, 'plugins'), { recursive: true });
+  writeFileSync(join(claudeDir, 'plugins', 'installed_plugins.json'), text);
+}
+
+// A plugin install dir that holds the full edition's hooks file.
+function fullPlugin(t: ReturnType<typeof setup>, name = 'full'): string {
+  const dir = join(t.home, '.claude', 'plugins', 'cache', 'pasadena', name, '0.34.0');
+  mkdirSync(join(dir, 'hooks'), { recursive: true });
+  writeFileSync(join(dir, 'hooks', 'claude-hooks.json'), '{"hooks":{}}\n');
+  return dir;
+}
+
+// A plugin install dir of the skills-only directory edition: skills, no hooks.
+function skillsOnlyPlugin(t: ReturnType<typeof setup>): string {
+  const dir = join(t.home, '.claude', 'plugins', 'cache', 'pasadena-directory', 'pasadena', '0.32.0');
+  mkdirSync(join(dir, 'skills', 'amy'), { recursive: true });
+  writeFileSync(join(dir, 'skills', 'amy', 'SKILL.md'), '---\nname: amy\n---\n');
+  return dir;
 }
 
 test('install --platform all writes scripts, configs, commands, manifest and runs skills add once', async () => {
@@ -179,7 +207,7 @@ test('--no-skills: runner not called, manual command printed, hooks installed', 
   assert.deepEqual(t.calls, []);
   assert.ok(existsSync(t.paths('claude').config));
   assert.ok(
-    t.lines.some((l) => l.includes(`skills add dmytro-rudenko/pasadena#v${VERSION} -a claude-code -g`)),
+    t.lines.some((l) => l.includes(`skills add dmytro-rudenko/pasadena#v${VERSION} -y -a claude-code -g`)),
     t.lines.join('\n'),
   );
 });
@@ -209,18 +237,15 @@ test('runner exit 1: hooks still installed, manual command printed, exit 1', asy
   assert.ok(existsSync(t.paths('claude').config));
   assert.ok(existsSync(t.paths('codex').config));
   assert.ok(
-    t.lines.some((l) => l.includes(`skills add dmytro-rudenko/pasadena#v${VERSION} -a claude-code -a codex -g`)),
+    t.lines.some((l) => l.includes(`skills add dmytro-rudenko/pasadena#v${VERSION} -y -a claude-code -a codex -g`)),
     t.lines.join('\n'),
   );
 });
 
 test('claude plugin installed: claude skipped without --force, installed with it', async () => {
   const t = setup();
-  mkdirSync(join(t.home, '.claude', 'plugins'), { recursive: true });
-  writeFileSync(
-    join(t.home, '.claude', 'plugins', 'installed_plugins.json'),
-    JSON.stringify({ version: 2, plugins: { 'pasadena@pasadena': [{ scope: 'user' }] } }),
-  );
+  const pluginDir = fullPlugin(t);
+  writePlugins(t, JSON.stringify({ version: 2, plugins: { 'pasadena@pasadena': [{ scope: 'user', installPath: pluginDir }] } }));
   const ps = t.paths('claude');
 
   assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
@@ -538,7 +563,7 @@ test('uninstall of a platform never installed: exit 0, foreign config untouched,
   assert.equal(readFileSync(toml, 'utf8'), 'model = "o3"\n');
   assert.deepEqual(t.lines, [
     '✓ removed codex',
-    'skills are not removed; to remove them run: npx skills remove -a codex -g',
+    `skills are not removed; to remove them run: npx skills remove ${SKILL_NAMES} -a codex -g`,
   ]);
   assert.ok(!existsSync(t.paths('codex').manifest));
 });
@@ -590,7 +615,7 @@ test('uninstall --project removes only the project entry and prints the hint wit
   assert.equal(code, 0, t.lines.join('\n'));
   assert.deepEqual(t.lines, [
     '✓ removed claude',
-    'skills are not removed; to remove them run: npx skills remove -a claude-code',
+    `skills are not removed; to remove them run: npx skills remove ${SKILL_NAMES} -a claude-code`,
   ]);
   assert.ok(!existsSync(local.config));
   assert.ok(!existsSync(join(local.commandsDir!, 'bazinga.md')));
@@ -637,4 +662,297 @@ test('status reports a missing scripts dir, a missing command file and an unpars
     `gemini global ${VERSION} missing ${g.scripts}`,
     `gemini global ${VERSION} missing ${g.config}`,
   ]);
+});
+
+// ---------- whole-branch review fixes: command files ----------
+
+const WITH_COMMANDS = PLATFORMS.filter((p) => p !== 'codex');
+
+// The full path of each command file the platform's adapter renders.
+function commandPaths(t: ReturnType<typeof setup>, p: Platform, scope: Scope = { kind: 'global' }): string[] {
+  const dir = t.paths(p, scope).commandsDir!;
+  return ADAPTERS[p].renderCommands(SRC).map((f) => join(dir, f.path));
+}
+
+function entryFiles(t: ReturnType<typeof setup>, p: Platform): unknown[] {
+  const e = manifest(t).find((x) => x.platform === p);
+  assert.ok(e, `no manifest entry for ${p}`);
+  return e!.files as unknown[];
+}
+
+test('install records a sha256 of each command file it writes', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ skills: false }), t.deps()), 0, t.lines.join('\n'));
+  for (const p of PLATFORMS) {
+    const want = commandPaths(t, p).map((path) => ({ path, sha256: sha256(readFileSync(path, 'utf8')) }));
+    assert.deepEqual(entryFiles(t, p), want, p);
+  }
+});
+
+for (const p of WITH_COMMANDS) {
+  test(`${p}: install keeps a user's existing command file, records only ours, uninstall leaves it`, async () => {
+    const t = setup();
+    const [mine, ours] = commandPaths(t, p);
+    mkdirSync(join(mine, '..'), { recursive: true });
+    writeFileSync(mine, 'my own command\n');
+
+    assert.equal(await run(cmd({ platforms: [p], skills: false }), t.deps()), 0, t.lines.join('\n'));
+    assert.equal(readFileSync(mine, 'utf8'), 'my own command\n');
+    assert.ok(
+      t.lines.includes(`  kept existing ${mine} (not written by pasadena; use --force to replace)`),
+      t.lines.join('\n'),
+    );
+    assert.ok(!t.lines.includes(`  commands ${mine}`), t.lines.join('\n'));
+    assert.ok(t.lines.includes(`  commands ${ours}`), t.lines.join('\n'));
+    assert.deepEqual(entryFiles(t, p), [{ path: ours, sha256: sha256(readFileSync(ours, 'utf8')) }]);
+
+    t.lines.length = 0;
+    assert.equal(await run(cmd({ cmd: 'uninstall', platforms: [p] }), t.deps()), 0, t.lines.join('\n'));
+    assert.equal(readFileSync(mine, 'utf8'), 'my own command\n', 'uninstall deleted the user file');
+    assert.ok(!existsSync(ours));
+  });
+}
+
+test('install --force replaces a user command file and records it', async () => {
+  const t = setup();
+  const [mine] = commandPaths(t, 'claude');
+  mkdirSync(join(mine, '..'), { recursive: true });
+  writeFileSync(mine, 'my own command\n');
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false, force: true }), t.deps()), 0, t.lines.join('\n'));
+  const content = claude.renderCommands(SRC)[0].content;
+  assert.equal(readFileSync(mine, 'utf8'), content);
+  assert.ok(!t.lines.some((l) => l.startsWith('  kept existing')), t.lines.join('\n'));
+  assert.ok((entryFiles(t, 'claude') as Array<{ path: string }>).some((f) => f.path === mine));
+});
+
+test('a command file the user changed after install is kept by the next install and not recorded', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['gemini'], skills: false }), t.deps()), 0);
+  const [changed, ours] = commandPaths(t, 'gemini');
+  writeFileSync(changed, 'edited by the user\n');
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ platforms: ['gemini'], skills: false }), t.deps()), 0, t.lines.join('\n'));
+  assert.equal(readFileSync(changed, 'utf8'), 'edited by the user\n');
+  assert.ok(
+    t.lines.includes(`  kept existing ${changed} (not written by pasadena; use --force to replace)`),
+    t.lines.join('\n'),
+  );
+  assert.deepEqual(entryFiles(t, 'gemini'), [{ path: ours, sha256: sha256(readFileSync(ours, 'utf8')) }]);
+});
+
+test('uninstall keeps a command file changed since install and removes the unchanged one', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['cursor'], skills: false }), t.deps()), 0);
+  const [changed, ours] = commandPaths(t, 'cursor');
+  writeFileSync(changed, 'edited by the user\n');
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['cursor'] }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(existsSync(changed), 'uninstall deleted a command file changed since install');
+  assert.equal(readFileSync(changed, 'utf8'), 'edited by the user\n');
+  assert.ok(!existsSync(ours));
+  assert.ok(t.lines.includes(`  kept ${changed} (changed since install)`), t.lines.join('\n'));
+  assert.ok(!existsSync(t.paths('cursor').config));
+});
+
+test('old manifest entries with string files still read: status ok, uninstall keeps the unverifiable files', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  const files = commandPaths(t, 'claude');
+  const mpath = t.paths('claude').manifest;
+  const legacy = manifest(t).map((e) => ({ ...e, files }));
+  writeFileSync(mpath, JSON.stringify(legacy, null, 2) + '\n');
+
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'status', platforms: null }), t.deps()), 0);
+  assert.deepEqual(t.lines, [`claude global ${VERSION} ok`]);
+
+  rmSync(files[1]);
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'status', platforms: null }), t.deps()), 0);
+  assert.deepEqual(t.lines, [`claude global ${VERSION} missing ${files[1]}`]);
+
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['claude'] }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(existsSync(files[0]), 'a file without a recorded sha was deleted');
+  assert.ok(t.lines.includes(`  kept ${files[0]} (changed since install)`), t.lines.join('\n'));
+  assert.ok(!existsSync(t.paths('claude').config));
+  assert.ok(!existsSync(mpath));
+});
+
+// ---------- whole-branch review fixes: claude plugin check ----------
+
+test('claude plugin check: the skills-only directory edition does not stop the install', async () => {
+  const t = setup();
+  writePlugins(t, JSON.stringify({ version: 2, plugins: { 'pasadena@pasadena-directory': [{ scope: 'user', installPath: skillsOnlyPlugin(t) }] } }));
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0, t.lines.join('\n'));
+  assert.ok(!t.lines.some((l) => l.startsWith('! claude')), t.lines.join('\n'));
+  assert.ok(t.lines.includes('✓ claude'), t.lines.join('\n'));
+  assert.equal(readFileSync(t.paths('claude').config, 'utf8'), claude.renderConfig(null, t.paths('claude').scripts));
+});
+
+test('claude plugin check: a full edition among several pasadena entries skips claude', async () => {
+  const t = setup();
+  writePlugins(t, JSON.stringify({
+    version: 2,
+    plugins: {
+      'other@market': [{ scope: 'user', installPath: fullPlugin(t, 'other') }],
+      'pasadena@pasadena-directory': [{ scope: 'user', installPath: skillsOnlyPlugin(t) }],
+      'pasadena@pasadena': [{ scope: 'project', installPath: '/nowhere' }, { scope: 'user', installPath: fullPlugin(t) }],
+    },
+  }));
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.ok(t.lines.some((l) => l.includes('pasadena plugin already installed; hooks would run twice')), t.lines.join('\n'));
+  assert.ok(!existsSync(t.paths('claude').config));
+});
+
+test('claude plugin check: the version 1 shape (an object per plugin) is read too', async () => {
+  const t = setup();
+  writePlugins(t, JSON.stringify({ version: 1, plugins: { 'pasadena@pasadena': { installPath: fullPlugin(t) } } }));
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.ok(t.lines.some((l) => l.includes('pasadena plugin already installed; hooks would run twice')), t.lines.join('\n'));
+  assert.ok(!existsSync(t.paths('claude').config));
+});
+
+test('claude plugin check: only other plugins installed, claude is installed', async () => {
+  const t = setup();
+  writePlugins(t, JSON.stringify({ version: 2, plugins: { 'other@market': [{ scope: 'user', installPath: fullPlugin(t, 'other') }] } }));
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.ok(!t.lines.some((l) => l.startsWith('! claude')), t.lines.join('\n'));
+  assert.ok(existsSync(t.paths('claude').config));
+});
+
+const MAYBE = 'pasadena plugin may already be installed; use --force if it is the skills-only edition';
+
+const UNSURE: Array<[string, string]> = [
+  ['an entry without installPath', JSON.stringify({ version: 2, plugins: { 'pasadena@pasadena': [{ scope: 'user' }] } })],
+  ['unparsable JSON', '{ "plugins": { "pasadena@pasadena": [ '],
+  ['an unknown shape that names pasadena@', JSON.stringify({ plugins: ['pasadena@pasadena'] })],
+];
+
+for (const [name, text] of UNSURE) {
+  test(`claude plugin check: ${name} skips claude with the may-already message; --force installs`, async () => {
+    const t = setup();
+    writePlugins(t, text);
+    const ps = t.paths('claude');
+    assert.equal(await run(cmd({ platforms: ['claude', 'gemini'], skills: false }), t.deps()), 0, t.lines.join('\n'));
+    assert.ok(t.lines.includes(`! claude: ${MAYBE}`), t.lines.join('\n'));
+    assert.ok(!existsSync(ps.config));
+    assert.ok(t.lines.includes('✓ gemini'), t.lines.join('\n'));
+
+    t.lines.length = 0;
+    assert.equal(await run(cmd({ platforms: ['claude'], skills: false, force: true }), t.deps()), 0);
+    assert.ok(existsSync(ps.config));
+  });
+}
+
+test('claude plugin check: CLAUDE_CONFIG_DIR is where the plugin list and the config live', async () => {
+  const t = setup();
+  const cc = join(t.root, 'claude config');
+  t.env.claudeConfigDir = cc;
+  writePlugins(t, JSON.stringify({ plugins: { 'pasadena@pasadena': [{ installPath: fullPlugin(t) }] } }), cc);
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  assert.ok(t.lines.some((l) => l.includes('pasadena plugin already installed; hooks would run twice')), t.lines.join('\n'));
+
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false, force: true }), t.deps()), 0, t.lines.join('\n'));
+  assert.equal(readFileSync(join(cc, 'settings.json'), 'utf8'), claude.renderConfig(null, t.paths('claude').scripts));
+  assert.ok(existsSync(join(cc, 'commands', 'bazinga.md')));
+  assert.ok(!existsSync(join(t.home, '.claude', 'settings.json')));
+});
+
+// ---------- whole-branch review fixes: manifest robustness ----------
+
+function goodEntry(t: ReturnType<typeof setup>, over: Record<string, unknown> = {}): Record<string, unknown> {
+  return { platform: 'claude', scope: 'global', projectDir: null, version: VERSION, files: [], configs: [t.paths('claude').config], ...over };
+}
+
+const BAD_MANIFESTS: Array<[string, (t: ReturnType<typeof setup>) => string]> = [
+  ['corrupt JSON', () => '[{"platform": "claude",'],
+  ['an object instead of an array', () => '{}\n'],
+  ['a number entry', () => '[1]\n'],
+  ['an unknown platform', (t) => JSON.stringify([goodEntry(t, { platform: 'vim' })])],
+  ['an unknown scope', (t) => JSON.stringify([goodEntry(t, { scope: 'machine' })])],
+  ['a version with a path in it', (t) => JSON.stringify([goodEntry(t, { version: '../../..' })])],
+  ['a version that is not semver', (t) => JSON.stringify([goodEntry(t, { version: '0.32' })])],
+  ['files that is not an array', (t) => JSON.stringify([goodEntry(t, { files: 'x.md' })])],
+  ['a file entry without a string path', (t) => JSON.stringify([goodEntry(t, { files: [{ path: 1, sha256: 'ab' }] })])],
+  ['configs missing', (t) => { const e = goodEntry(t); delete e.configs; return JSON.stringify([e]); }],
+];
+
+for (const [name, make] of BAD_MANIFESTS) {
+  for (const which of ['install', 'uninstall', 'status'] as const) {
+    test(`manifest with ${name}: ${which} prints cannot parse <manifest>, exit 1, nothing touched`, async () => {
+      const t = setup();
+      const ps = t.paths('claude');
+      const text = make(t);
+      mkdirSync(ps.data, { recursive: true });
+      writeFileSync(ps.manifest, text);
+      const old = join(ps.data, '0.31.0', 'hooks');
+      mkdirSync(old, { recursive: true });
+      const c = which === 'status' ? cmd({ cmd: 'status', platforms: null }) : cmd({ cmd: which, platforms: ['claude'], skills: false });
+      const code = await run(c, t.deps());
+      assert.equal(code, 1, t.lines.join('\n'));
+      assert.ok(t.lines.some((l) => l.startsWith(`cannot parse ${ps.manifest}: `)), t.lines.join('\n'));
+      assert.equal(readFileSync(ps.manifest, 'utf8'), text);
+      assert.ok(!existsSync(ps.config), 'config written despite a broken manifest');
+      assert.ok(existsSync(old), 'a script dir was removed despite a broken manifest');
+      assert.deepEqual(t.calls, []);
+    });
+  }
+}
+
+for (const version of ['1.2.3', '1.2.3-beta.1', '1.2.3+build.5', '10.20.30-rc-1']) {
+  test(`manifest version ${version} is valid`, async () => {
+    const t = setup();
+    const ps = t.paths('claude');
+    mkdirSync(ps.data, { recursive: true });
+    writeFileSync(ps.manifest, JSON.stringify([goodEntry(t, { version })]));
+    assert.equal(await run(cmd({ cmd: 'status', platforms: null }), t.deps()), 0, t.lines.join('\n'));
+    assert.ok(!t.lines.some((l) => l.startsWith('cannot parse')), t.lines.join('\n'));
+  });
+}
+
+test('uninstall keeps a recorded command file that is outside the platform commands dir', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['claude'], skills: false }), t.deps()), 0);
+  const ps = t.paths('claude');
+  const outside = join(t.home, 'notes', 'todo.md');
+  const escape = `${ps.commandsDir}/../settings-notes.md`;
+  const sibling = `${ps.commandsDir}-old/bazinga.md`;
+  for (const f of [outside, escape, sibling]) {
+    mkdirSync(join(f, '..'), { recursive: true });
+    writeFileSync(f, 'keep me\n');
+  }
+  const m = manifest(t);
+  const files = [...(m[0].files as unknown[]), ...[outside, escape, sibling].map((path) => ({ path, sha256: sha256('keep me\n') }))];
+  writeFileSync(ps.manifest, JSON.stringify([{ ...m[0], files }], null, 2) + '\n');
+
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ cmd: 'uninstall', platforms: ['claude'] }), t.deps()), 0, t.lines.join('\n'));
+  for (const f of [outside, escape, sibling]) {
+    assert.equal(readFileSync(f, 'utf8'), 'keep me\n', `${f} deleted`);
+    assert.ok(t.lines.some((l) => l.includes(`kept ${f}`)), t.lines.join('\n'));
+  }
+  for (const f of commandPaths(t, 'claude')) assert.ok(!existsSync(f), `${f} still present`);
+});
+
+// ---------- whole-branch review fixes: dry run ----------
+
+test('--dry-run for opencode prints would write plugin <path> as its entry line', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['opencode'], dryRun: true }), t.deps()), 0, t.lines.join('\n'));
+  const ps = t.paths('opencode');
+  const i = t.lines.indexOf(`would create ${ps.config}`);
+  assert.ok(i !== -1, t.lines.join('\n'));
+  assert.equal(t.lines[i + 1], `  would write plugin ${ps.config}`, t.lines.join('\n'));
+  assert.deepEqual(walk(t.home), []);
+});
+
+test('--dry-run for opencode over an existing install still prints the plugin line', async () => {
+  const t = setup();
+  assert.equal(await run(cmd({ platforms: ['opencode'], skills: false }), t.deps()), 0);
+  t.lines.length = 0;
+  assert.equal(await run(cmd({ platforms: ['opencode'], dryRun: true }), t.deps()), 0, t.lines.join('\n'));
+  const ps = t.paths('opencode');
+  assert.equal(t.lines[t.lines.indexOf(`would modify ${ps.config}`) + 1], `  would write plugin ${ps.config}`, t.lines.join('\n'));
 });

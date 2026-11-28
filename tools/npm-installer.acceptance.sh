@@ -144,7 +144,7 @@ elif pk="$(cd "$CLI" && npm pack --dry-run --json 2>/dev/null)" &&
   res="$(printf '%s' "$pk" | node -e '
     let d = ""; process.stdin.on("data", c => d += c).on("end", () => {
       const f = JSON.parse(d)[0].files.map(x => x.path);
-      const need = ["dist/cli.js", "assets/hooks/journal.sh", "assets/proto/start.sh", "assets/commands/bazinga.md", "assets/commands/issue.md", "README.md"];
+      const need = ["dist/cli.js", "assets/hooks/journal.sh", "assets/proto/start.sh", "assets/commands/bazinga.md", "assets/commands/issue.md", "README.md", "LICENSE"];
       const miss = need.filter(n => !f.includes(n));
       const bad = f.filter(p => /^(src|test)\//.test(p) || /\.test\.sh$/.test(p) || p === "assets/commands/codex-mode.md");
       if (miss.length || bad.length) { console.log("missing: " + miss.join(",") + " unwanted: " + bad.join(",")); process.exit(1); }

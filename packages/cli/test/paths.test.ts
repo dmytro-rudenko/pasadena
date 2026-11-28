@@ -106,3 +106,38 @@ test('resolvePaths never gives codex a commands directory', () => {
   assert.equal(resolvePaths('codex', { kind: 'global' }, { home: '/h' }, VERSION).commandsDir, null);
   assert.equal(resolvePaths('codex', { kind: 'project', dir: PROJECT_DIR }, { home: '/h' }, VERSION).commandsDir, null);
 });
+
+// ---------- whole-branch review fixes ----------
+
+test('resolvePaths ignores a relative XDG_DATA_HOME and XDG_CONFIG_HOME, as the XDG spec says', () => {
+  for (const [xdgDataHome, xdgConfigHome] of [['rel/data', 'rel/cfg'], ['./data', './cfg'], ['data', 'cfg']]) {
+    const r = resolvePaths('opencode', { kind: 'global' }, { home: '/h', xdgDataHome, xdgConfigHome }, VERSION);
+    assert.equal(r.data, '/h/.local/share/pasadena', xdgDataHome);
+    assert.equal(r.config, '/h/.config/opencode/plugin/pasadena.js', xdgConfigHome);
+    assert.equal(r.commandsDir, '/h/.config/opencode/command', xdgConfigHome);
+  }
+});
+
+test('resolvePaths uses claudeConfigDir instead of ~/.claude for global claude', () => {
+  const env: Env = { home: '/h', claudeConfigDir: '/cc' };
+  const r = resolvePaths('claude', { kind: 'global' }, env, VERSION);
+  assert.equal(r.config, '/cc/settings.json');
+  assert.equal(r.commandsDir, '/cc/commands');
+  assert.equal(r.data, '/h/.local/share/pasadena');
+  const p = resolvePaths('claude', { kind: 'project', dir: PROJECT_DIR }, env, VERSION);
+  assert.equal(p.config, `${PROJECT_DIR}/.claude/settings.local.json`, 'project scope ignores claudeConfigDir');
+  assert.equal(p.commandsDir, `${PROJECT_DIR}/.claude/commands`);
+});
+
+test('resolvePaths uses codexHome instead of ~/.codex for global codex', () => {
+  const env: Env = { home: '/h', codexHome: '/cx' };
+  assert.equal(resolvePaths('codex', { kind: 'global' }, env, VERSION).config, '/cx/config.toml');
+  assert.equal(resolvePaths('codex', { kind: 'project', dir: PROJECT_DIR }, env, VERSION).config, `${PROJECT_DIR}/.codex/config.toml`);
+});
+
+test('claudeConfigDir and codexHome leave the other platforms alone', () => {
+  const env: Env = { home: '/h', claudeConfigDir: '/cc', codexHome: '/cx' };
+  for (const p of ['gemini', 'opencode', 'cursor'] as Platform[]) {
+    assert.deepEqual(resolvePaths(p, { kind: 'global' }, env, VERSION), resolvePaths(p, { kind: 'global' }, { home: '/h' }, VERSION), p);
+  }
+});

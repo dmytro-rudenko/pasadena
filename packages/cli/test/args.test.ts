@@ -66,3 +66,24 @@ test('missing or unknown command is an error', () => {
 test('unknown flag is an error', () => {
   assert.ok('error' in parseCli(['install', '--platform', 'claude', '--bogus']));
 });
+
+// ---------- whole-branch review fixes ----------
+
+for (const cmdName of ['uninstall', 'status']) {
+  test(`--dry-run with ${cmdName} is an error: it applies to install only`, () => {
+    const argv = cmdName === 'status' ? ['status', '--dry-run'] : ['uninstall', '--platform', 'claude', '--dry-run'];
+    assert.deepEqual(parseCli(argv), { error: '--dry-run applies to install only' });
+  });
+}
+
+for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+  test(`--platform ${name} is an unknown platform, not an Object.prototype key`, () => {
+    assert.deepEqual(parseCli(['install', '--platform', name]), { error: `unknown platform ${name}` });
+  });
+}
+
+test('a repeated --platform merges the values, deduped, in order', () => {
+  assert.deepEqual(parseCli(['install', '--platform', 'codex', '--platform', 'claude,codex', '--platform=gemini-cli']), {
+    cmd: 'install', platforms: ['codex', 'claude', 'gemini'], ...DEFAULTS,
+  });
+});

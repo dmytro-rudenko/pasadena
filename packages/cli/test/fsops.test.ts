@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import {
+  mkdtempSync, rmSync, readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync,
+  symlinkSync, lstatSync, readlinkSync, chmodSync, statSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -203,3 +206,92 @@ test('replaceBlock into text without a trailing newline keeps one blank line bef
   const out = replaceBlock('x', BEGIN, END, 'x = 1');
   assert.ok(out.startsWith(`x\n\n${BEGIN}\nx = 1\n${END}`), JSON.stringify(out));
 });
+
+// ---------- whole-branch review fixes: writeAtomic ----------
+
+test('writeAtomic through a symlinked config writes the real file and keeps the link', () => {
+  withTmp((dir) => {
+    mkdirSync(join(dir, 'dotfiles'));
+    mkdirSync(join(dir, 'home'));
+    const real = join(dir, 'dotfiles', 'settings.json');
+    const link = join(dir, 'home', 'settings.json');
+    writeFileSync(real, '{"old":true}\n');
+    symlinkSync(real, link);
+    writeAtomic(link, '{"new":true}\n');
+    assert.ok(lstatSync(link).isSymbolicLink(), 'the symlink was replaced by a regular file');
+    assert.equal(readlinkSync(link), real);
+    assert.equal(readFileSync(real, 'utf8'), '{"new":true}\n');
+    assert.deepEqual(readdirSync(join(dir, 'home')), ['settings.json']);
+    assert.deepEqual(readdirSync(join(dir, 'dotfiles')), ['settings.json']);
+  });
+});
+
+test('writeAtomic through a relative symlink chain writes the final target', () => {
+  withTmp((dir) => {
+    mkdirSync(join(dir, 'a'));
+    writeFileSync(join(dir, 'a', 'real.json'), 'old\n');
+    symlinkSync('real.json', join(dir, 'a', 'mid.json'));
+    symlinkSync(join('a', 'mid.json'), join(dir, 'top.json'));
+    writeAtomic(join(dir, 'top.json'), 'new\n');
+    assert.ok(lstatSync(join(dir, 'top.json')).isSymbolicLink());
+    assert.ok(lstatSync(join(dir, 'a', 'mid.json')).isSymbolicLink());
+    assert.equal(readFileSync(join(dir, 'a', 'real.json'), 'utf8'), 'new\n');
+  });
+});
+
+test('writeAtomic keeps the mode of an existing file', () => {
+  withTmp((dir) => {
+    for (const mode of [0o600, 0o640, 0o755]) {
+      const target = join(dir, `f-${mode.toString(8)}.json`);
+      writeFileSync(target, 'old\n');
+      chmodSync(target, mode);
+      writeAtomic(target, 'new\n');
+      assert.equal(statSync(target).mode & 0o777, mode, `mode ${mode.toString(8)}`);
+      assert.equal(readFileSync(target, 'utf8'), 'new\n');
+    }
+  });
+});
+
+test('writeAtomic keeps the mode of a symlink target', () => {
+  withTmp((dir) => {
+    const real = join(dir, 'real.json');
+    writeFileSync(real, 'old\n');
+    chmodSync(real, 0o600);
+    symlinkSync(real, join(dir, 'link.json'));
+    writeAtomic(join(dir, 'link.json'), 'new\n');
+    assert.equal(statSync(real).mode & 0o777, 0o600);
+  });
+});
+
+test('writeAtomic does not follow a symlink planted at <path>.pasadena.tmp', () => {
+  withTmp((dir) => {
+    const victim = join(dir, 'victim.txt');
+    const target = join(dir, 'settings.json');
+    writeFileSync(victim, 'precious\n');
+    symlinkSync(victim, `${target}.pasadena.tmp`);
+    writeAtomic(target, '{"x":1}\n');
+    assert.equal(readFileSync(victim, 'utf8'), 'precious\n', 'the planted symlink was followed');
+    assert.ok(!lstatSync(target).isSymbolicLink(), 'the target became the planted symlink');
+    assert.equal(readFileSync(target, 'utf8'), '{"x":1}\n');
+    assert.ok(!existsSync(`${target}.pasadena.tmp`) && !lstatExists(`${target}.pasadena.tmp`));
+  });
+});
+
+test('writeAtomic replaces a stale regular <path>.pasadena.tmp', () => {
+  withTmp((dir) => {
+    const target = join(dir, 'settings.json');
+    writeFileSync(`${target}.pasadena.tmp`, 'stale leftover that is longer\n');
+    writeAtomic(target, 'new\n');
+    assert.equal(readFileSync(target, 'utf8'), 'new\n');
+    assert.deepEqual(readdirSync(dir), ['settings.json']);
+  });
+});
+
+function lstatExists(p: string): boolean {
+  try {
+    lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}

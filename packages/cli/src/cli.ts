@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { parseCli } from './args.js';
+import { parseCli, USAGE } from './args.js';
 import { run } from './install.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -34,12 +34,16 @@ const parsed = parseCli(process.argv.slice(2));
 if ('error' in parsed) {
   console.error(parsed.error);
   process.exitCode = 2;
+} else if ('info' in parsed) {
+  console.log(parsed.info === 'help' ? USAGE : pkg.version);
 } else {
   process.exitCode = await run(parsed, {
     env: {
       home: process.env.HOME || homedir(),
       xdgDataHome: process.env.XDG_DATA_HOME || undefined,
       xdgConfigHome: process.env.XDG_CONFIG_HOME || undefined,
+      claudeConfigDir: process.env.CLAUDE_CONFIG_DIR || undefined,
+      codexHome: process.env.CODEX_HOME || undefined,
     },
     cwd: process.cwd(),
     version: pkg.version,

@@ -36,7 +36,7 @@ export function parseAlias(s: string): Platform[] | null {
     const found: Platform[] | null =
       name === 'all' ? PLATFORMS
       : (PLATFORMS as string[]).includes(name) ? [name as Platform]
-      : ALIASES[name] ? [ALIASES[name]]
+      : Object.hasOwn(ALIASES, name) ? [ALIASES[name]]
       : null;
     if (!found) return null;
     for (const p of found) if (!out.includes(p)) out.push(p);

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { ParseError } from './types.js';
 
@@ -11,11 +11,36 @@ export function readOptional(path: string): string | null {
   }
 }
 
+// Writes through a symlinked target to the file it points at, keeps an existing
+// file's mode, and creates the temp file exclusively so a symlink planted at
+// <path>.pasadena.tmp is removed rather than followed.
 export function writeAtomic(path: string, content: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const tmp = `${path}.pasadena.tmp`;
-  writeFileSync(tmp, content);
-  renameSync(tmp, path);
+  const target = realTarget(path);
+  mkdirSync(dirname(target), { recursive: true });
+  const tmp = `${target}.pasadena.tmp`;
+  rmSync(tmp, { force: true });
+  writeFileSync(tmp, content, { flag: 'wx' });
+  const mode = existingMode(target);
+  if (mode !== null) chmodSync(tmp, mode);
+  renameSync(tmp, target);
+}
+
+function realTarget(path: string): string {
+  try {
+    return lstatSync(path).isSymbolicLink() ? realpathSync(path) : path;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return path;
+    throw e;
+  }
+}
+
+function existingMode(path: string): number | null {
+  try {
+    return statSync(path).mode & 0o7777;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
 }
 
 export function removeIfExists(path: string): void {

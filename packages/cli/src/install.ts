@@ -1,5 +1,6 @@
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import type { Command } from './args.js';
 import { claude } from './adapters/claude.js';
 import { codex } from './adapters/codex.js';
@@ -8,7 +9,7 @@ import { gemini } from './adapters/gemini.js';
 import { opencode } from './adapters/opencode.js';
 import { readOptional, removeIfExists, writeAtomic } from './fsops.js';
 import { readManifest, removeWhere, upsert, writeManifest } from './manifest.js';
-import type { Entry } from './manifest.js';
+import type { Entry, FileRecord } from './manifest.js';
 import { resolvePaths } from './paths.js';
 import { ParseError, PLATFORMS } from './types.js';
 import type { Adapter, CommandSrc, Env, OutFile, Paths, Platform, Scope } from './types.js';
@@ -29,9 +30,22 @@ const ADAPTERS: Record<Platform, Adapter> = { claude, codex, gemini, opencode, c
 const AGENT: Record<Platform, string> = {
   claude: 'claude-code', codex: 'codex', gemini: 'gemini-cli', opencode: 'opencode', cursor: 'cursor',
 };
-const PLUGIN_WARNING = 'pasadena plugin already installed; hooks would run twice';
+const PLUGIN_WARNING = 'pasadena plugin already installed; hooks would run twice (use --force to install anyway)';
+const PLUGIN_MAYBE = 'pasadena plugin may already be installed; use --force if it is the skills-only edition';
+const SKILL_NAMES = 'amy bernie journal leonard leslie pasadena penny raj sheldon stuart wolowitz';
 
 export async function run(cmd: Command, deps: Deps): Promise<number> {
+  try {
+    return await runCommand(cmd, deps);
+  } catch (e) {
+    // A corrupt manifest: readManifest's message names it.
+    if (!(e instanceof ParseError)) throw e;
+    deps.out(e.message);
+    return 1;
+  }
+}
+
+async function runCommand(cmd: Command, deps: Deps): Promise<number> {
   if (cmd.cmd === 'status') return status(deps);
 
   let platforms = cmd.platforms;
@@ -69,7 +83,8 @@ async function choose(deps: Deps): Promise<Platform[] | null> {
 
 // ---------- install ----------
 
-interface InstallCtx { cmd: Command; scope: Scope; deps: Deps; sources: CommandSrc[]; plugin: boolean }
+// recorded: the sha256 the manifest holds for each command file path we wrote.
+interface InstallCtx { cmd: Command; scope: Scope; deps: Deps; sources: CommandSrc[]; plugin: PluginState; recorded: Map<string, string | null> }
 
 // What installing one platform came to: skipped (no skills either), failed
 // (exit 1, skills still added), or done, with the manifest entry unless dry run.
@@ -93,11 +108,12 @@ async function install(cmd: Command, platforms: Platform[], scope: Scope, deps: 
   const { env, version } = deps;
   const base = resolvePaths(platforms[0], scope, env, version);
   const sources = readCommands(join(deps.assets, 'commands'));
-  const plugin = hasClaudePlugin(env);
-  const before = cmd.dryRun ? [] : readManifest(base.manifest);
+  const before = readManifest(base.manifest);
+  const plugin = claudePlugin(env);
+  const recorded = new Map(before.flatMap((e) => e.files.map((f) => [f.path, f.sha256] as const)));
   prepareScripts(cmd, deps, base.scripts);
 
-  const ctx: InstallCtx = { cmd, scope, deps, sources, plugin };
+  const ctx: InstallCtx = { cmd, scope, deps, sources, plugin, recorded };
   const tally: Tally = { code: 0, entries: before, agents: [], installed: [], machineSpecific: [] };
   for (const p of platforms) record(tally, p, installOne(p, ctx), scope);
 
@@ -134,8 +150,8 @@ function record(tally: Tally, p: Platform, outcome: Outcome, scope: Scope): void
 
 function installOne(p: Platform, ctx: InstallCtx): Outcome {
   const { cmd, scope, deps } = ctx;
-  if (p === 'claude' && ctx.plugin && !cmd.force) {
-    deps.out(`! claude: ${PLUGIN_WARNING} (use --force to install anyway)`);
+  if (p === 'claude' && ctx.plugin !== 'none' && !cmd.force) {
+    deps.out(`! claude: ${ctx.plugin === 'full' ? PLUGIN_WARNING : PLUGIN_MAYBE}`);
     return 'skipped';
   }
   const adapter = ADAPTERS[p];
@@ -143,14 +159,36 @@ function installOne(p: Platform, ctx: InstallCtx): Outcome {
   const existing = readOptional(paths.config);
   const config = renderOrReport(adapter, existing, paths, deps.out);
   if (config === null) return 'failed';
-  const commands = commandFiles(adapter, paths.commandsDir, ctx.sources);
+  const all = commandFiles(adapter, paths.commandsDir, ctx.sources);
+  const kept = cmd.force ? [] : all.filter((f) => !replaceable(f.path, ctx.recorded));
+  const commands = all.filter((f) => !kept.includes(f));
   if (cmd.dryRun) {
-    planInstall(existing, config, paths.config, commands, deps.out);
+    planInstall(p, existing, config, paths.config, commands, deps.out);
+    for (const f of kept) deps.out(`would keep ${f.path} (not written by pasadena; use --force to replace)`);
     return { entry: null };
   }
   if (!writeAll(p, paths.config, config, commands, deps.out)) return 'failed';
   reportInstalled(p, paths.config, commands, deps.out);
+  for (const f of kept) deps.out(`  kept existing ${f.path} (not written by pasadena; use --force to replace)`);
   return { entry: entryFor(p, scope, deps.version, paths.config, commands) };
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+// A command file may be written when it is absent, or is ours and unchanged since
+// we wrote it. One that cannot be read is left to the write, which reports it.
+function replaceable(path: string, recorded: Map<string, string | null>): boolean {
+  if (!existsSync(path)) return true;
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    return true;
+  }
+  const sha = recorded.get(path);
+  return typeof sha === 'string' && sha === sha256(text);
 }
 
 // The rendered config, or null after printing why the existing one cannot be parsed.
@@ -169,9 +207,13 @@ function commandFiles(adapter: Adapter, dir: string | null, sources: CommandSrc[
   return adapter.renderCommands(sources).map((f) => ({ path: join(dir, f.path), content: f.content }));
 }
 
-function planInstall(existing: string | null, config: string, configPath: string, commands: OutFile[], out: Deps['out']): void {
+function planInstall(
+  p: Platform, existing: string | null, config: string, configPath: string, commands: OutFile[], out: Deps['out'],
+): void {
   out(`${would(existing !== null)} ${configPath}`);
-  for (const line of addedLines(existing, config)) out(`    + ${line}`);
+  // The opencode plugin is one generated file with no hook lines to list.
+  if (p === 'opencode') out(`  would write plugin ${configPath}`);
+  else for (const line of addedLines(existing, config)) out(`    + ${line}`);
   for (const f of commands) out(`${would(existsSync(f.path))} ${f.path}`);
 }
 
@@ -200,14 +242,14 @@ function entryFor(p: Platform, scope: Scope, version: string, configPath: string
     scope: scope.kind,
     projectDir: scope.kind === 'project' ? scope.dir : null,
     version,
-    files: commands.map((f) => f.path),
+    files: commands.map((f) => ({ path: f.path, sha256: sha256(f.content) })),
     configs: [configPath],
   };
 }
 
 function skillsAddArgs(version: string, agents: string[], scope: Scope): string[] {
   const global = scope.kind === 'project' ? [] : ['-g'];
-  return ['--yes', 'skills', 'add', `${REPO}#v${version}`, ...agents.flatMap((a) => ['-a', a]), ...global];
+  return ['--yes', 'skills', 'add', `${REPO}#v${version}`, '-y', ...agents.flatMap((a) => ['-a', a]), ...global];
 }
 
 // Adds the skills for the installed agents; returns 1 when `npx skills add` failed.
@@ -245,9 +287,33 @@ function printReminders(tally: Tally, out: Deps['out']): void {
   for (const f of tally.machineSpecific) out(`  ${f}`);
 }
 
-function hasClaudePlugin(env: Env): boolean {
-  const text = readOptional(join(env.home, '.claude', 'plugins', 'installed_plugins.json'));
-  return text !== null && text.includes('"pasadena@');
+// full: a pasadena@* plugin with hooks is installed. maybe: one may be, but the
+// list cannot be read or names no install path. none: no hooks to clash with,
+// including the skills-only directory edition.
+type PluginState = 'full' | 'maybe' | 'none';
+
+function claudePlugin(env: Env): PluginState {
+  const dir = env.claudeConfigDir || join(env.home, '.claude');
+  const text = readOptional(join(dir, 'plugins', 'installed_plugins.json'));
+  if (text === null || !text.includes('pasadena@')) return 'none';
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return 'maybe';
+  }
+  const plugins = (data as { plugins?: unknown } | null)?.plugins;
+  if (plugins === null || typeof plugins !== 'object' || Array.isArray(plugins)) return 'maybe';
+  let state: PluginState = 'none';
+  for (const [name, value] of Object.entries(plugins)) {
+    if (!name.startsWith('pasadena@')) continue;
+    for (const install of Array.isArray(value) ? value : [value]) {
+      const path = (install as { installPath?: unknown } | null)?.installPath;
+      if (typeof path !== 'string') state = 'maybe';
+      else if (existsSync(join(path, 'hooks', 'claude-hooks.json'))) return 'full';
+    }
+  }
+  return state;
 }
 
 function copyScripts(assets: string, scripts: string): void {
@@ -356,9 +422,33 @@ function uninstallOne(p: Platform, entry: Entry | undefined, scope: Scope, deps:
   let ok = true;
   for (const config of configsOf(p, entry, scope, deps)) ok = removeOurs(ADAPTERS[p], config, deps.out) && ok;
   if (!ok) return false;
-  for (const f of entry?.files ?? []) removeIfExists(f);
+  const notes = entry ? removeCommands(entry, deps.env) : [];
   deps.out(`✓ removed ${p}`);
+  for (const note of notes) deps.out(note);
   return true;
+}
+
+// Deletes the entry's command files that are inside its platform's commands dir
+// and unchanged since install; returns a note for each one kept.
+function removeCommands(entry: Entry, env: Env): string[] {
+  const dir = resolvePaths(entry.platform, entryScope(entry), env, entry.version).commandsDir;
+  const notes: string[] = [];
+  for (const f of entry.files) {
+    if (dir === null || !inside(dir, f.path)) {
+      notes.push(`  kept ${f.path} (outside the ${entry.platform} commands dir)`);
+      continue;
+    }
+    const text = readOptional(f.path);
+    if (text === null) continue;
+    if (f.sha256 !== sha256(text)) notes.push(`  kept ${f.path} (changed since install)`);
+    else removeIfExists(f.path);
+  }
+  return notes;
+}
+
+function inside(dir: string, path: string): boolean {
+  const rel = relative(dir, path);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
 // The configs the entry records, or the platform's config path when it records none.
@@ -400,7 +490,7 @@ function saveManifest(path: string, entries: Entry[], data: string): void {
 
 function skillsRemoveHint(platforms: Platform[], scope: Scope): string {
   const agents = platforms.map((p) => `-a ${AGENT[p]}`).join(' ');
-  return `skills are not removed; to remove them run: npx skills remove ${agents}${scope.kind === 'project' ? '' : ' -g'}`;
+  return `skills are not removed; to remove them run: npx skills remove ${SKILL_NAMES} ${agents}${scope.kind === 'project' ? '' : ' -g'}`;
 }
 
 // ---------- status ----------
@@ -434,7 +524,7 @@ function missingPaths(e: Entry, scope: Scope, env: Env): string[] {
   return [
     ...(existsSync(scripts) ? [] : [scripts]),
     ...e.configs.filter((c) => !hasOurs(e.platform, c)),
-    ...e.files.filter((f) => !existsSync(f)),
+    ...e.files.filter((f: FileRecord) => !existsSync(f.path)).map((f) => f.path),
   ];
 }
 

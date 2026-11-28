@@ -72,3 +72,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:57 ● 5274c8d feat(directory): skills-only plugin for the Claude plugin directory (#64)
 - 21:57 ● 7028ddb chore(marketplace): move the full plugin into plugins/pasadena (#66)
 - 21:57 ● 176633c merge: main with the plugin moved into plugins/pasadena
+- 21:58 ● bb46aa9 chore(journal): record merge commit

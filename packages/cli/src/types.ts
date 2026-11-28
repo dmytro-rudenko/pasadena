@@ -3,7 +3,8 @@ export const PLATFORMS: Platform[] = ['claude', 'codex', 'gemini', 'opencode', '
 
 export type Scope = { kind: 'global' } | { kind: 'project'; dir: string };
 
-export interface Env { home: string; xdgDataHome?: string; xdgConfigHome?: string }
+// claudeConfigDir and codexHome replace ~/.claude and ~/.codex for global scope.
+export interface Env { home: string; xdgDataHome?: string; xdgConfigHome?: string; claudeConfigDir?: string; codexHome?: string }
 
 export interface Paths { data: string; scripts: string; manifest: string; config: string; commandsDir: string | null }
 
