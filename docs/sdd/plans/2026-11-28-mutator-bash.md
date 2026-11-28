@@ -128,7 +128,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 Перед кроком 1 контролер створює гілки: `git -C /home/user/crapper checkout -b bash-support`, `git -C /home/user/mutator checkout -b bash-support`.
 
-- [ ] **Step 1: write the acceptance tests.**
+- [x] **Step 1: write the acceptance tests.**
 
   (а) `/home/user/crapper/tests/test_bash_acceptance.py`:
 
@@ -420,7 +420,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
   [ "$fails" -eq "$before" ] && ok "bash and kcov checked"
   ```
 
-- [ ] **Step 2: run them, watch them fail.**
+- [x] **Step 2: run them, watch them fail.**
   - crapper (`KCOV` exported): тести падають на `language_of(...) == "bash"` (`None`) і на `functions_in_file` (`[]`).
   - mutator: падають на відсутніх місцях і плані (`["false"]`).
   - `bash hooks/ub-tools.test.sh`: `FAILED: <n>` з «no cmake, kcov skipped» серед падінь.
