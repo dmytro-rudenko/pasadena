@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+. "$(dirname "$0")/emit.sh"
 input="$(cat)"
 [ "${PASADENA_SYNC:-1}" = "0" ] && exit 0
 [ "${1:-}" = "session-start" ] || exit 0
@@ -43,14 +44,10 @@ n="$(gd rev-list --count "HEAD..$target")"
 commits="commits"
 [ "$n" -eq 1 ] && commits="commit"
 
-emit() {
-  jq -n --arg ctx "$1" '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:$ctx}}'
-}
-
 dirty="$(gd status --porcelain --untracked-files=no)"
 if [ -z "$dirty" ] && gd merge-base --is-ancestor HEAD "$target" &&
   gd merge --ff-only --quiet "$target" >/dev/null 2>&1; then
-  emit "pasadena sync: pulled $n $commits from $target into $branch."
+  pasadena_emit SessionStart "pasadena sync: pulled $n $commits from $target into $branch."
   exit 0
 fi
 
@@ -70,5 +67,5 @@ msg="$msg
 - If it stops on conflicts, resolve them, continue, and run the tests."
 [ -n "$dirty" ] && msg="$msg
 - If the WIP commit is HEAD afterwards, git reset --mixed HEAD~1 returns its changes to the working tree."
-emit "$msg"
+pasadena_emit SessionStart "$msg"
 exit 0

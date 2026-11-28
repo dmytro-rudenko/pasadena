@@ -15,6 +15,8 @@ esac
 # Branches that never get a journal. Override per project or per user.
 : "${PASADENA_TRUNK:=main master dev develop trunk}"
 
+. "$(dirname "$0")/emit.sh"
+
 # Where the plugin lives. Claude Code sets it for hooks; tests and hand calls fall back to this file's folder.
 : "${CLAUDE_PLUGIN_ROOT:=$(cd "$(dirname "$0")/.." && pwd)}"
 
@@ -116,8 +118,7 @@ append_line() {
 
 # Hand context back to the session
 emit_context() {
-  jq -n --arg ctx "$1" \
-    '{hookSpecificOutput:{hookEventName:"SessionStart",additionalContext:$ctx}}'
+  pasadena_emit SessionStart "$1"
 }
 
 codex_line() {
@@ -136,6 +137,13 @@ codex_line() {
   printf '\nCodex mode: %s (%s).' "$m" "$src"
 }
 
+# The Codex lines, with their leading newline, on Claude only: handing work to
+# Codex from inside Codex makes no sense, and the other platforms are unchecked.
+codex_suffix() {
+  [ "${PASADENA_PLATFORM:-claude}" = claude ] || return 0
+  printf '\n%s' "$(codex_line)"
+}
+
 cmd_session_start() {
   if [ ! -f "$file" ]; then
     is_trunk && exit 0
@@ -143,8 +151,7 @@ cmd_session_start() {
     # plugin's own scripts (proto/start.sh sits beside hooks/), and a session
     # that starts one mid-conversation never sees a second digest.
     emit_context "No session journal for branch \`$branch\`. If this task will span more than one session, offer to start one (skill raj). Skip it for a small fix.
-Plugin scripts live beside \`$0\`.
-$(codex_line)"
+Plugin scripts live beside \`$0\`.$(codex_suffix)"
     exit 0
   fi
 
@@ -202,8 +209,7 @@ $notes"
   ctx="$ctx
 
 Continue from \"Now\". Update that section at phase boundaries and before pausing — skill raj.
-Record what happened at each stage boundary: bash \"$0\" note \"<one line>\"
-$(codex_line)"
+Record what happened at each stage boundary: bash \"$0\" note \"<one line>\"$(codex_suffix)"
 
   # startup/resume/clear — a new session. compact/fork — same session, no second start line.
   case "$(jf '.source')" in

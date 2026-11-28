@@ -5,6 +5,7 @@ set -uo pipefail
 
 charmap="$(locale charmap 2>/dev/null)"
 case "$charmap" in UTF-8) ;; *) export LC_ALL=C.UTF-8 2>/dev/null ;; esac
+. "$(dirname "$0")/emit.sh"
 input="$(cat)"
 prompt="$(printf "%s" "$input" | jq -r '.prompt // empty' 2>/dev/null)"
 cwd="$(printf "%s" "$input" | jq -r '.cwd // empty' 2>/dev/null)"
@@ -30,4 +31,4 @@ else
   exit 0
 fi
 
-jq -n --arg ctx "$ctx" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$ctx}}'
+pasadena_emit UserPromptSubmit "$ctx"
