@@ -12,6 +12,9 @@ DRYER_READS=""
 CRAPPER_READS="JavaScript"
 # mutator finds files via crapper but has own per-language code; pin bumps check it.
 MUTATOR_READS="$CRAPPER_READS"
+KCOV_SHA=a39874f938ce13f7a65f253120d1ec946b349ffe
+KCOV_REPO=https://github.com/SimonKagstrom/kcov.git
+KCOV_ENV=()
 UB_HOME="${XDG_DATA_HOME:-${HOME:-}/.local/share}/pasadena/ub-tools"
 
 TOOL_ARGS=()
@@ -44,6 +47,18 @@ resolve() {
   fi
   echo "$tool: unavailable (not installed; run ub-tools.sh install)"
   return 1
+}
+
+resolve_kcov() {
+  local exe="${PASADENA_KCOV:-}"
+  KCOV_ENV=()
+  if [ -n "$exe" ]; then
+    if [ -x "$exe" ]; then KCOV_ENV=("KCOV=$exe"); else echo "kcov: unavailable (PASADENA_KCOV is not executable)"; fi
+    return 0
+  fi
+  if exe="$(command -v kcov 2>/dev/null)"; then KCOV_ENV=("KCOV=$exe"); return 0; fi
+  [ -x "$UB_HOME/kcov/bin/kcov" ] && KCOV_ENV=("KCOV=$UB_HOME/kcov/bin/kcov")
+  return 0
 }
 
 split_args() {
@@ -153,7 +168,8 @@ cmd_crapper() {
   local root
   root="$(project_root)"
   warn_ignored "$root"
-  "${RUN[@]}" --root "$root" --threshold 10 ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
+  resolve_kcov
+  env ${KCOV_ENV[@]+"${KCOV_ENV[@]}"} "${RUN[@]}" --root "$root" --threshold 10 ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
   echo "crapper exit: $?"
   local scope=("$root")
   [ "${#PATHS[@]}" -gt 0 ] && scope=("${PATHS[@]}")
@@ -170,11 +186,33 @@ cmd_mutator() {
     *" --scan "*) ;;
     *) extra+=(--max-workers 3) ;;
   esac
-  "${RUN[@]}" --root "$root" ${extra[@]+"${extra[@]}"} ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
+  resolve_kcov
+  env ${KCOV_ENV[@]+"${KCOV_ENV[@]}"} "${RUN[@]}" --root "$root" ${extra[@]+"${extra[@]}"} ${TOOL_ARGS[@]+"${TOOL_ARGS[@]}"}
   echo "mutator exit: $?"
   local scope=("$root")
   [ "${#PATHS[@]}" -gt 0 ] && scope=("${PATHS[@]}")
   unchecked_report mutator "${scope[@]}"
+}
+
+install_kcov() {
+  local dir="$UB_HOME/kcov" src="$UB_HOME/src/kcov" tool
+  if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov v43" ]; then
+    echo "installed: kcov in $dir/bin"; return 0
+  fi
+  for tool in cmake c++ make; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "install: kcov skipped ($tool not found)"; return 0; }
+  done
+  mkdir -p "$dir/bin"
+  { rm -rf "$src" && mkdir -p "$src" &&
+    git -C "$src" init -q &&
+    git -C "$src" fetch -q --depth 1 "$KCOV_REPO" "$KCOV_SHA" &&
+    git -C "$src" checkout -q FETCH_HEAD &&
+    cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
+    make -C "$src/build" -j2 &&
+    cp "$src/build/src/kcov" "$dir/bin/kcov" &&
+    chmod +x "$dir/bin/kcov"; } >"$dir/build.log" 2>&1 ||
+    { echo "install: kcov build failed (see $dir/build.log)"; return 0; }
+  echo "installed: kcov in $dir/bin"
 }
 
 cmd_install() {
@@ -198,6 +236,7 @@ cmd_install() {
     "$UB_HOME/src/dryer" "$UB_HOME/src/crapper" "$UB_HOME/src/mutator" ||
     { echo "install: pip failed"; return 0; }
   echo "installed: dryer crapper mutator in $UB_HOME"
+  install_kcov
 }
 
 sub="${1:-}"
