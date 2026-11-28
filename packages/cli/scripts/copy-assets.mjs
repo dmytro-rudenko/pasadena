@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const repo = fileURLToPath(new URL('../../..', import.meta.url));
+// The full plugin's own files, which the installer ships.
+const plugin = join(repo, 'plugins', 'pasadena');
 const pkg = fileURLToPath(new URL('..', import.meta.url));
 const assets = join(pkg, 'assets');
 
@@ -18,12 +20,12 @@ function copyDir(from, to, keep) {
 }
 
 const notTest = (name) => !name.endsWith('.test.sh');
-copyDir(join(repo, 'hooks'), join(assets, 'hooks'), (name) => name.endsWith('.sh') && notTest(name));
-copyDir(join(repo, 'proto'), join(assets, 'proto'), notTest);
+copyDir(join(plugin, 'hooks'), join(assets, 'hooks'), (name) => name.endsWith('.sh') && notTest(name));
+copyDir(join(plugin, 'proto'), join(assets, 'proto'), notTest);
 
 mkdirSync(join(assets, 'commands'), { recursive: true });
 for (const name of ['bazinga.md', 'issue.md']) {
-  copyFileSync(join(repo, '.claude', 'commands', name), join(assets, 'commands', name));
+  copyFileSync(join(plugin, '.claude', 'commands', name), join(assets, 'commands', name));
 }
 
 const cli = join(pkg, 'dist', 'cli.js');

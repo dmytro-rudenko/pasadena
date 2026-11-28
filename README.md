@@ -57,7 +57,7 @@ Or install it through its GitHub marketplace:
 For local development, copy the plugin into Claude Code's skills directory and reload plugins after changes:
 
 ```bash
-cp -r /path/to/pasadena ~/.claude/skills/pasadena
+cp -r /path/to/pasadena/plugins/pasadena ~/.claude/skills/pasadena
 /reload-plugins
 ```
 
@@ -137,7 +137,7 @@ Set it in your shell profile or in `.claude/settings.json`:
 
 `PASADENA_REUSE=0` turns off the reuse-first rule and the subagent map. `PASADENA_REUSE_HINT=0` hides only the hint to enable tokeneconomizer's repomap. `PASADENA_REUSE_SKIP` is a regex of subagent types that get neither (default `Explore|Plan|claude-code-guide|statusline-setup|web-fetch`; empty turns the filter off).
 
-Quality gates come from unclebob's [dryer](https://github.com/unclebob/dryer), [crapper](https://github.com/unclebob/crapper) and [mutator](https://github.com/unclebob/mutator). `leonard` runs dryer on the files a spec touches, so the plan reuses code that is already duplicated; `wolowitz` runs crapper (CRAP under 10), dryer (similarity under 0.8) and mutator on the branch before the whole-branch review. `bash hooks/ub-tools.sh install` fetches them at pinned commits into `~/.local/share/pasadena/ub-tools` with `pip install --target` (Python 3.11+, no venv); the skills ask before running it. `PASADENA_DRYER`, `PASADENA_CRAPPER` and `PASADENA_MUTATOR` point at your own copies. dryer reads TypeScript but not plain JavaScript, so `.js`, `.jsx`, `.mjs` and `.cjs` files are counted and reported as unchecked; crapper and mutator handle both. Without the tools the steps are skipped and the PR comment says so.
+Quality gates come from unclebob's dryer, crapper and mutator, installed from the forks [dmytro-rudenko/dryer](https://github.com/dmytro-rudenko/dryer), [dmytro-rudenko/crapper](https://github.com/dmytro-rudenko/crapper) and [dmytro-rudenko/mutator](https://github.com/dmytro-rudenko/mutator). `leonard` runs dryer on the files a spec touches, so the plan reuses code that is already duplicated; `wolowitz` runs crapper (CRAP under 10), dryer (similarity under 0.8) and mutator on the branch before the whole-branch review. `bash plugins/pasadena/hooks/ub-tools.sh install` fetches them at pinned commits into `~/.local/share/pasadena/ub-tools` with `pip install --target` (Python 3.11+, no venv); the skills ask before running it. `PASADENA_DRYER`, `PASADENA_CRAPPER` and `PASADENA_MUTATOR` point at your own copies. crapper and mutator also read Bash (`.sh`, `.bash`), including code outside functions as `<main>`; Bash coverage comes from kcov, which `ub-tools.sh install` builds from source when `cmake`, `c++` and `make` are present. The build also needs kcov's development libraries (on Debian/Ubuntu: `binutils-dev libcurl4-openssl-dev zlib1g-dev libdw-dev libiberty-dev libssl-dev`); without them install prints `install: kcov build failed (see …/build.log)`. `PASADENA_KCOV` points at your own kcov. Of codemaster's languages, all three read TypeScript, Python, Go, Rust and Java, and crapper and mutator also read JavaScript. Files in the others (JavaScript for dryer, Kotlin, C#, PHP, Ruby, C, C++) are counted and reported as `unchecked: N <language> files (<tool> does not read <language>)`. Without the tools the steps are skipped and the PR comment says so.
 
 ## Browser prototypes
 
@@ -197,7 +197,7 @@ Each `codex.sh` call sets its own `model_reasoning_effort`; the model comes from
 | `full` | Codex | Codex for every task except Task 0, and for bounded fixes, within the usage budget | Claude only |
 | `auto` | — | `sheldon` picks: spike → `explore`, bounded → `full`, architectural with concurrency, persisted state, security or a shared interface → `explore`, other architectural → asks | — |
 
-In `full`, `bash hooks/codex.sh budget` reads the remaining 5-hour and weekly limits from Codex's own session files under `${CODEX_HOME:-~/.codex}/sessions`. `leonard` hands Codex only as many tasks as fit in the weekly limit minus a 10% reserve and names the split in the plan's `Codex budget:` line; `wolowitz` checks again before each Codex task and gives the rest to Claude when the limit runs short. A task's cost is learned from how far the weekly limit moved: `pasadena/codex-cost.tsv` under the state directory keeps the history, and the estimate is the median of the last ten tasks (3% routine, 6% complex until there is history).
+In `full`, `bash plugins/pasadena/hooks/codex.sh budget` reads the remaining 5-hour and weekly limits from Codex's own session files under `${CODEX_HOME:-~/.codex}/sessions`. `leonard` hands Codex only as many tasks as fit in the weekly limit minus a 10% reserve and names the split in the plan's `Codex budget:` line; `wolowitz` checks again before each Codex task and gives the rest to Claude when the limit runs short. A task's cost is learned from how far the weekly limit moved: `pasadena/codex-cost.tsv` under the state directory keeps the history, and the estimate is the median of the last ten tasks (3% routine, 6% complex until there is history).
 
 While Codex works, `hooks/codex.sh` appends a compact session log to `pasadena/codex.log` under `${XDG_STATE_HOME:-~/.local/state}`: a `== ` header per call, then one `codex › ` line per command, failed exit code, file change, reasoning summary, message or error, cut to 200 characters. Follow it with `tail -f`. The log stays out of the script's output so Claude reads only the final answer on stdout and the `codex usage:`, `codex changed:` and error lines on stderr. Past 1 MB the log moves to `codex.log.1`. It holds the commands Codex ran and its messages, so it is created readable by you only.
 
@@ -216,17 +216,17 @@ Codex spends your ChatGPT plan's usage. When it runs out, `hooks/codex.sh` exits
 ## Checks
 
 ```bash
-bash skills/skills.test.sh
-bash hooks/journal.test.sh
-bash proto/server.test.sh
-bash hooks/nudge.test.sh
-bash hooks/reuse.test.sh
-bash hooks/codex.test.sh
-bash hooks/ub-tools.test.sh
-bash hooks/sync.test.sh
+bash plugins/pasadena/skills/skills.test.sh
+bash plugins/pasadena/hooks/journal.test.sh
+bash plugins/pasadena/proto/server.test.sh
+bash plugins/pasadena/hooks/nudge.test.sh
+bash plugins/pasadena/hooks/reuse.test.sh
+bash plugins/pasadena/hooks/codex.test.sh
+bash plugins/pasadena/hooks/ub-tools.test.sh
+bash plugins/pasadena/hooks/sync.test.sh
 ```
 
-The skills check covers skill frontmatter, README rows, third-party notices, and manifest versions. The journal checks create temporary Git repositories and cover branch detection, resume context, commits, pauses, and journal formatting. The server checks authentication, traversal protection, events, polling, and shutdown. The nudge checks cover bug and feature prompts, the silent cases, and hook registration. The reuse checks run `hooks/reuse.sh` against a fake `te` and cover the rule, the hint, the subagent map and filter, the timeout, the silent cases, and hook registration. The Codex checks run `hooks/codex.sh` against a fake `codex` and cover availability, each subcommand's flags, the session log, the idle stop and the usage-limit marker. The ub-tools checks run `hooks/ub-tools.sh` against fake tools and cover the thresholds, absolute paths, the scratch root, the JS count, the gitignore warning, the test command, the unavailable cases and the pinned install. The sync checks create a bare remote with a linked worktree and cover the fast-forward to the trunk and to the upstream, the dirty and diverged cases, the trunk choice, the silent cases, and hook registration.
+The skills check covers skill frontmatter, README rows, third-party notices, and manifest versions. The journal checks create temporary Git repositories and cover branch detection, resume context, commits, pauses, and journal formatting. The server checks authentication, traversal protection, events, polling, and shutdown. The nudge checks cover bug and feature prompts, the silent cases, and hook registration. The reuse checks run `hooks/reuse.sh` against a fake `te` and cover the rule, the hint, the subagent map and filter, the timeout, the silent cases, and hook registration. The Codex checks run `hooks/codex.sh` against a fake `codex` and cover availability, each subcommand's flags, the session log, the idle stop and the usage-limit marker. The ub-tools checks run `hooks/ub-tools.sh` against fake tools and cover the thresholds, absolute paths, the scratch root, the unchecked count per codemaster language, the gitignore warning, the test command, the unavailable cases and the pinned install. The sync checks create a bare remote with a linked worktree and cover the fast-forward to the trunk and to the upstream, the dirty and diverged cases, the trunk choice, the silent cases, and hook registration.
 
 Specs and plans for each change live in [docs/sdd/specs](docs/sdd/specs) and [docs/sdd/plans](docs/sdd/plans).
 

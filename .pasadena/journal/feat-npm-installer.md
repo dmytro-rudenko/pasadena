@@ -67,3 +67,4 @@ npm-пакет `pasadena` з CLI, який ставить хуки, команд
 - 21:19 ● cc05b2d chore(journal): record wave 4 commits
 - 21:25 ● e5366ef test(cli): pin behaviour before splitting complex functions
 - 21:52 ● 28a5530 refactor(cli): crapper and dryer findings
+- 21:53 ● 7d390d3 chore(journal): record refactor commit

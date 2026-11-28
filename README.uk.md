@@ -135,7 +135,7 @@ git commit -m "chore(journal): close <task>"
 
 `PASADENA_REUSE=0` вимикає правило перевикористання й карту для субагентів. `PASADENA_REUSE_HINT=0` ховає лише підказку ввімкнути repomap у tokeneconomizer. `PASADENA_REUSE_SKIP` — regex типів субагентів, які не отримують ні того, ні іншого (за замовчуванням `Explore|Plan|claude-code-guide|statusline-setup|web-fetch`; порожнє значення вимикає фільтр).
 
-Перевірки якості походять із [dryer](https://github.com/unclebob/dryer), [crapper](https://github.com/unclebob/crapper) і [mutator](https://github.com/unclebob/mutator) від unclebob. `leonard` запускає dryer на файлах, яких торкається специфікація, тож план перевикористовує код, що вже дублюється; `wolowitz` перед ревʼю всієї гілки запускає на ній crapper (CRAP нижче 10), dryer (схожість нижче 0.8) і mutator. `bash hooks/ub-tools.sh install` завантажує їх у зафіксованих комітах до `~/.local/share/pasadena/ub-tools` через `pip install --target` (Python 3.11+, без venv); скіли питають дозволу перед запуском. `PASADENA_DRYER`, `PASADENA_CRAPPER` і `PASADENA_MUTATOR` вказують на ваші власні копії. dryer читає TypeScript, але не звичайний JavaScript, тому файли `.js`, `.jsx`, `.mjs` і `.cjs` рахуються й повідомляються як неперевірені; crapper і mutator працюють з обома. Без цих інструментів кроки пропускаються, а коментар у PR про це каже.
+Перевірки якості походять із dryer, crapper і mutator від unclebob, встановлених із форків [dmytro-rudenko/dryer](https://github.com/dmytro-rudenko/dryer), [dmytro-rudenko/crapper](https://github.com/dmytro-rudenko/crapper) і [dmytro-rudenko/mutator](https://github.com/dmytro-rudenko/mutator). `leonard` запускає dryer на файлах, яких торкається специфікація, тож план перевикористовує код, що вже дублюється; `wolowitz` перед ревʼю всієї гілки запускає на ній crapper (CRAP нижче 10), dryer (схожість нижче 0.8) і mutator. `bash plugins/pasadena/hooks/ub-tools.sh install` завантажує їх у зафіксованих комітах до `~/.local/share/pasadena/ub-tools` через `pip install --target` (Python 3.11+, без venv); скіли питають дозволу перед запуском. `PASADENA_DRYER`, `PASADENA_CRAPPER` і `PASADENA_MUTATOR` вказують на ваші власні копії. crapper і mutator також читають Bash (`.sh`, `.bash`), зокрема код поза функціями як `<main>`; покриття для Bash дає kcov, який `ub-tools.sh install` збирає з вихідного коду, якщо є `cmake`, `c++` і `make`. Для збірки потрібні й розробницькі бібліотеки kcov (на Debian/Ubuntu: `binutils-dev libcurl4-openssl-dev zlib1g-dev libdw-dev libiberty-dev libssl-dev`); без них install друкує `install: kcov build failed (see …/build.log)`. `PASADENA_KCOV` вказує на ваш власний kcov. З мов codemaster усі три читають TypeScript, Python, Go, Rust і Java, а crapper і mutator ще й JavaScript. Файли решти мов (JavaScript для dryer, Kotlin, C#, PHP, Ruby, C, C++) рахуються й повідомляються як `unchecked: N <мова> files (<tool> does not read <мова>)`. Без цих інструментів кроки пропускаються, а коментар у PR про це каже.
 
 ## Браузерні прототипи
 
@@ -195,7 +195,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 | `full` | Codex | Codex для кожної задачі, крім Task 0, і для bounded-правок, у межах лімітів | лише Claude |
 | `auto` | — | обирає `sheldon`: spike → `explore`, bounded → `full`, architectural з concurrency, збереженим станом, security чи спільним інтерфейсом → `explore`, інші architectural → питає | — |
 
-У `full` команда `bash hooks/codex.sh budget` читає залишок 5-годинного і тижневого лімітів із власних session-файлів Codex у `${CODEX_HOME:-~/.codex}/sessions`. `leonard` віддає Codex стільки задач, скільки вміщається в тижневий ліміт мінус 10% резерву, і показує розподіл рядком `Codex budget:` у плані; `wolowitz` перевіряє ще раз перед кожною Codex-задачею і віддає решту Claude, коли ліміту бракує. Вартість задачі визначається з того, наскільки зрушив тижневий ліміт: історія лежить у `pasadena/codex-cost.tsv` у теці стану, а оцінка — медіана останніх десяти задач (3% routine, 6% complex, поки історії немає).
+У `full` команда `bash plugins/pasadena/hooks/codex.sh budget` читає залишок 5-годинного і тижневого лімітів із власних session-файлів Codex у `${CODEX_HOME:-~/.codex}/sessions`. `leonard` віддає Codex стільки задач, скільки вміщається в тижневий ліміт мінус 10% резерву, і показує розподіл рядком `Codex budget:` у плані; `wolowitz` перевіряє ще раз перед кожною Codex-задачею і віддає решту Claude, коли ліміту бракує. Вартість задачі визначається з того, наскільки зрушив тижневий ліміт: історія лежить у `pasadena/codex-cost.tsv` у теці стану, а оцінка — медіана останніх десяти задач (3% routine, 6% complex, поки історії немає).
 
 Поки Codex працює, `hooks/codex.sh` дописує стислий лог сесії в `pasadena/codex.log` у `${XDG_STATE_HOME:-~/.local/state}`: заголовок `== ` на кожен виклик, далі по рядку `codex › ` на кожну команду, ненульовий код виходу, зміну файлів, підсумок міркувань, повідомлення чи помилку, обрізаний до 200 символів. Стежити за ним можна через `tail -f`. Лог не потрапляє у вивід скрипта, тож Claude читає лише фінальну відповідь у stdout і рядки `codex usage:`, `codex changed:` та помилки в stderr. Коли лог перевищує 1 МБ, він переїжджає в `codex.log.1`. У ньому є команди, які запускав Codex, і його повідомлення, тому файл створюється з доступом лише для вас.
 
@@ -214,17 +214,17 @@ Codex витрачає ліміти вашого ChatGPT-плану. Коли в
 ## Перевірки
 
 ```bash
-bash skills/skills.test.sh
-bash hooks/journal.test.sh
-bash proto/server.test.sh
-bash hooks/nudge.test.sh
-bash hooks/reuse.test.sh
-bash hooks/codex.test.sh
-bash hooks/ub-tools.test.sh
-bash hooks/sync.test.sh
+bash plugins/pasadena/skills/skills.test.sh
+bash plugins/pasadena/hooks/journal.test.sh
+bash plugins/pasadena/proto/server.test.sh
+bash plugins/pasadena/hooks/nudge.test.sh
+bash plugins/pasadena/hooks/reuse.test.sh
+bash plugins/pasadena/hooks/codex.test.sh
+bash plugins/pasadena/hooks/ub-tools.test.sh
+bash plugins/pasadena/hooks/sync.test.sh
 ```
 
-Перша перевіряє frontmatter скілів, рядки в README, атрибуцію сторонніх джерел і версії маніфестів. Друга створює тимчасові Git-репозиторії та покриває визначення гілки, контекст продовження, коміти, паузи й формат журналу. Третя перевіряє автентифікацію сервера, захист від обходу каталогу, події, опитування та зупинку. Четверта перевіряє промпти про баги й фічі, випадки мовчання та реєстрацію хука. Перевірки reuse запускають `hooks/reuse.sh` з фейковим `te` і покривають правило, підказку, карту й фільтр субагентів, таймаут, випадки мовчання та реєстрацію хука. Перевірки Codex запускають `hooks/codex.sh` з фейковим `codex` і покривають доступність, прапорці кожної підкоманди, лог сесії, зупинку за простоєм і маркер вичерпаного ліміту. Перевірки ub-tools запускають `hooks/ub-tools.sh` з фейковими інструментами й покривають пороги, абсолютні шляхи, тимчасовий корінь, підрахунок JS-файлів, попередження про gitignore, команду тестів, випадки недоступності та встановлення зафіксованих комітів. Перевірки sync створюють bare-remote з linked worktree і покривають fast-forward до trunk і до upstream, брудне дерево й розбіжність, вибір trunk, випадки мовчання та реєстрацію хука.
+Перша перевіряє frontmatter скілів, рядки в README, атрибуцію сторонніх джерел і версії маніфестів. Друга створює тимчасові Git-репозиторії та покриває визначення гілки, контекст продовження, коміти, паузи й формат журналу. Третя перевіряє автентифікацію сервера, захист від обходу каталогу, події, опитування та зупинку. Четверта перевіряє промпти про баги й фічі, випадки мовчання та реєстрацію хука. Перевірки reuse запускають `hooks/reuse.sh` з фейковим `te` і покривають правило, підказку, карту й фільтр субагентів, таймаут, випадки мовчання та реєстрацію хука. Перевірки Codex запускають `hooks/codex.sh` з фейковим `codex` і покривають доступність, прапорці кожної підкоманди, лог сесії, зупинку за простоєм і маркер вичерпаного ліміту. Перевірки ub-tools запускають `hooks/ub-tools.sh` з фейковими інструментами й покривають пороги, абсолютні шляхи, тимчасовий корінь, кількість неперевірених файлів для кожної мови codemaster, попередження про gitignore, команду тестів, випадки недоступності та встановлення зафіксованих комітів. Перевірки sync створюють bare-remote з linked worktree і покривають fast-forward до trunk і до upstream, брудне дерево й розбіжність, вибір trunk, випадки мовчання та реєстрацію хука.
 
 Специфікації та плани кожної зміни лежать у [docs/sdd/specs](docs/sdd/specs) і [docs/sdd/plans](docs/sdd/plans).
 

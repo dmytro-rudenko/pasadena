@@ -236,7 +236,7 @@ test('an existing config that is not valid JSON throws ParseError naming the pro
 // --- commands, built from the real .claude/commands files ---
 
 function realCommand(name: 'bazinga' | 'issue'): CommandSrc {
-  const url = new URL(`../../../.claude/commands/${name}.md`, import.meta.url);
+  const url = new URL(`../../../plugins/pasadena/.claude/commands/${name}.md`, import.meta.url);
   const text = readFileSync(url, 'utf8');
   const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
   assert.ok(m, `${name}.md has frontmatter`);

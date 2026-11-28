@@ -20,7 +20,7 @@ function normal(h: { event: string; matcher?: string; script: string; args: stri
 }
 
 function fromClaudeHooksJson(): Normal[] {
-  const url = new URL('../../../hooks/claude-hooks.json', import.meta.url);
+  const url = new URL('../../../plugins/pasadena/hooks/claude-hooks.json', import.meta.url);
   const json = JSON.parse(readFileSync(url, 'utf8')) as {
     hooks: Record<string, { matcher?: string; hooks: { command: string; timeout: number; async?: boolean }[] }[]>;
   };

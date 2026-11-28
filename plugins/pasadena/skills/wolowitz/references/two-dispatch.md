@@ -76,8 +76,10 @@ rounds.
      <the rest> -- "<the task's verification command>"`. Run mutation checks
      one at a time, while no agent of the wave is working: a mutant in the
      shared worktree breaks every other agent's tests. `mutator exit: 0`
-     passes. `mutator exit: 3` means survivors: a test fix to the task agent
-     through **The checkpoint.**, naming each survivor; it counts as a round.
+     passes. Its `unchecked:` lines stay out of the wave's `✎` note: Finish
+     reports them. `mutator exit: 3` means survivors: a test fix to the task
+     agent through **The checkpoint.**, naming each survivor; it counts as a
+     round.
      `mutator exit: 2` means the baseline failed: invoke `leslie` (`pasadena:leslie` in the Claude plugin). On
      `unavailable`, skip the check and put `mutator: skipped (<reason>)` in the
      wave's `✎` note; the install question belongs to

@@ -1,0 +1,32 @@
+{
+  "name": "pasadena",
+  "description": "Spec-driven development run by nine skills named after the Big Bang Theory cast: sheldon shapes the spec through questions, penny builds browser prototype variants before it is written, leonard plans in native plan mode, wolowitz builds the plan's independent tasks in parallel waves behind a draft PR, amy writes the failing test first and demands proof before done, leslie finds the root cause before any fix, bernie checks features end-to-end in the browser, stuart catches broken layouts, and raj keeps the session journal that holds the state between them. Skills only: no hooks or scripts.",
+  "version": "0.32.0",
+  "author": {
+    "name": "dmytro-rudenko",
+    "email": "ph.dmitry.rudenko@gmail.com"
+  },
+  "homepage": "https://github.com/dmytro-rudenko/pasadena/tree/main/directory/pasadena",
+  "repository": "https://github.com/dmytro-rudenko/pasadena",
+  "documentationUrl": "https://github.com/dmytro-rudenko/pasadena#readme",
+  "supportUrl": "https://github.com/dmytro-rudenko/pasadena/issues/new/choose",
+  "privacyPolicyUrl": "https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/PRIVACY.md",
+  "termsOfServiceUrl": "https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/LICENSE",
+  "license": "MIT",
+  "keywords": [
+    "sdd",
+    "spec-driven",
+    "journal",
+    "session",
+    "context",
+    "handoff",
+    "prototype",
+    "tdd",
+    "claude-code",
+    "planning",
+    "multi-agent",
+    "debugging",
+    "e2e",
+    "visual-testing"
+  ]
+}

@@ -51,14 +51,14 @@ else
 fi
 
 # N2 hook script tests
-if out="$( { bash hooks/journal.test.sh && bash hooks/nudge.test.sh && bash hooks/reuse.test.sh && bash hooks/sync.test.sh; } 2>&1)"; then
+if out="$( { bash plugins/pasadena/hooks/emit.test.sh && bash plugins/pasadena/hooks/journal.test.sh && bash plugins/pasadena/hooks/nudge.test.sh && bash plugins/pasadena/hooks/reuse.test.sh && bash plugins/pasadena/hooks/sync.test.sh; } 2>&1)"; then
   pass "N2 hook script tests"
 else
   fail "N2 hook script tests"; show "$out"
 fi
 
 # N3 skill tests
-if out="$(bash skills/skills.test.sh 2>&1)"; then pass "N3 skill tests"; else fail "N3 skill tests"; show "$out"; fi
+if out="$(bash plugins/pasadena/skills/skills.test.sh 2>&1)"; then pass "N3 skill tests"; else fail "N3 skill tests"; show "$out"; fi
 
 build_err="no packages/cli"
 if [ -d "$CLI" ]; then
