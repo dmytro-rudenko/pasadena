@@ -149,13 +149,13 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A3 (with 3–9), A2/A5 (with 3–9)
 
-- [ ] **Step 1:** `cp` byte-for-byte: `.claude-plugin/icon.png`, `LICENSE`, `.claude/commands/bazinga.md`→`commands/bazinga.md`, the three `skills/wolowitz/*-prompt.md` (not `-codex`), `skills/sheldon/builder-check-prompt.md`.
-- [ ] **Step 2:** `plugin.json` = root fields, then: delete `hooks` and `commands`; `"version": "0.32.0"`; `description`: "Spec-driven development run by nine skills named after the Big Bang Theory cast: sheldon shapes the spec through questions, penny builds browser prototype variants before it is written, leonard plans in native plan mode, wolowitz builds the plan's independent tasks in parallel waves behind a draft PR, amy writes the failing test first and demands proof before done, leslie finds the root cause before any fix, bernie checks features end-to-end in the browser, stuart catches broken layouts, and raj keeps the session journal that holds the state between them. Skills only: no hooks or scripts."; `keywords`: root list minus `"hooks"`, `"worktree"`; `privacyPolicyUrl` `https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/PRIVACY.md`; `termsOfServiceUrl` `https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/LICENSE`; `homepage` `https://github.com/dmytro-rudenko/pasadena/tree/main/directory/pasadena`. Keep `name`, `author`, `repository`, `documentationUrl`, `supportUrl`, `license`.
-- [ ] **Step 3:** `commands/issue.md` = root copy with the `allowed-tools:` line removed; body unchanged.
-- [ ] **Step 4:** `PRIVACY.md`: rewrite for skills only — no hooks, scripts, prototype server, Codex log or telemetry; the plugin writes only files in the user's project (`.pasadena/journal/`, `docs/sdd/specs/`, `docs/sdd/plans/`, `docs/sdd/proto/`); optional third-party tools the skills may call if the user has them (GitHub `gh`, Playwright, Claude in Chrome) run under their own terms. Keep root's tone/structure.
-- [ ] **Step 5:** `THIRD_PARTY_NOTICES.md`: root copy minus every section about `ub-tools` / unclebob tools (the block around root line 350 "downloads and runs these tools") and any entry for files not shipped (`hooks/`, `proto/`); keep obra/superpowers and other skill-text notices verbatim.
-- [ ] **Step 6:** `README.md`: title, one paragraph "Skills-only edition of Pasadena for the Claude plugin directory", the list of the nine skills plus `journal` and commands `/pasadena:bazinga`, `/pasadena:issue` (one line each, from root README), section "Differences from the full plugin" (no automatic journal updates or session-start digest; no Codex delegation; no ub-tools quality gates; no live prototype server; tools are not pre-approved, so expect permission prompts), link to the repository for the full plugin. No install commands.
-- [ ] **Step 7: verify** — `bash tools/check-lean.sh 2>&1 | grep -E '^directory/pasadena/(\.claude-plugin|LICENSE|PRIVACY|THIRD|README|commands|skills/sheldon/builder|skills/wolowitz/[a-z-]+-prompt)'` prints nothing; `jq . directory/pasadena/.claude-plugin/plugin.json` parses.
+- [x] **Step 1:** `cp` byte-for-byte: `.claude-plugin/icon.png`, `LICENSE`, `.claude/commands/bazinga.md`→`commands/bazinga.md`, the three `skills/wolowitz/*-prompt.md` (not `-codex`), `skills/sheldon/builder-check-prompt.md`.
+- [x] **Step 2:** `plugin.json` = root fields, then: delete `hooks` and `commands`; `"version": "0.32.0"`; `description`: "Spec-driven development run by nine skills named after the Big Bang Theory cast: sheldon shapes the spec through questions, penny builds browser prototype variants before it is written, leonard plans in native plan mode, wolowitz builds the plan's independent tasks in parallel waves behind a draft PR, amy writes the failing test first and demands proof before done, leslie finds the root cause before any fix, bernie checks features end-to-end in the browser, stuart catches broken layouts, and raj keeps the session journal that holds the state between them. Skills only: no hooks or scripts."; `keywords`: root list minus `"hooks"`, `"worktree"`; `privacyPolicyUrl` `https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/PRIVACY.md`; `termsOfServiceUrl` `https://github.com/dmytro-rudenko/pasadena/blob/main/directory/pasadena/LICENSE`; `homepage` `https://github.com/dmytro-rudenko/pasadena/tree/main/directory/pasadena`. Keep `name`, `author`, `repository`, `documentationUrl`, `supportUrl`, `license`.
+- [x] **Step 3:** `commands/issue.md` = root copy with the `allowed-tools:` line removed; body unchanged.
+- [x] **Step 4:** `PRIVACY.md`: rewrite for skills only — no hooks, scripts, prototype server, Codex log or telemetry; the plugin writes only files in the user's project (`.pasadena/journal/`, `docs/sdd/specs/`, `docs/sdd/plans/`, `docs/sdd/proto/`); optional third-party tools the skills may call if the user has them (GitHub `gh`, Playwright, Claude in Chrome) run under their own terms. Keep root's tone/structure.
+- [x] **Step 5:** `THIRD_PARTY_NOTICES.md`: root copy minus every section about `ub-tools` / unclebob tools (the block around root line 350 "downloads and runs these tools") and any entry for files not shipped (`hooks/`, `proto/`); keep obra/superpowers and other skill-text notices verbatim.
+- [x] **Step 6:** `README.md`: title, one paragraph "Skills-only edition of Pasadena for the Claude plugin directory", the list of the nine skills plus `journal` and commands `/pasadena:bazinga`, `/pasadena:issue` (one line each, from root README), section "Differences from the full plugin" (no automatic journal updates or session-start digest; no Codex delegation; no ub-tools quality gates; no live prototype server; tools are not pre-approved, so expect permission prompts), link to the repository for the full plugin. No install commands.
+- [x] **Step 7: verify** — `bash tools/check-lean.sh 2>&1 | grep -E '^directory/pasadena/(\.claude-plugin|LICENSE|PRIVACY|THIRD|README|commands|skills/sheldon/builder|skills/wolowitz/[a-z-]+-prompt)'` prints nothing; `jq . directory/pasadena/.claude-plugin/plugin.json` parses.
 
 ### Task 3: `pasadena`, `journal`, `raj` skills
 
@@ -166,12 +166,12 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2, 4–9)
 
-- [ ] **Step 1:** copy the three root files.
-- [ ] **Step 2: frontmatter** — remove `allowed-tools` entries other than `Read`, `Grep`, `Glob` (delete the key if empty). Keep `disallowed-tools` (raj) and every other key unchanged.
-- [ ] **Step 3: `pasadena`** — add after the routing list: "Before routing a request with no journal: if it reads as a bug, a failing test or a red check, invoke `pasadena:leslie` first (root cause before any fix); if it reads as new behaviour, invoke `pasadena:amy` first (failing test before code)." Remove any mention of hooks or digests.
-- [ ] **Step 4: `raj`** — rewrite per spec §3.3.4: remove "mechanics are written by the hooks", every `journal.sh` call (`note`, `codex-mode`), the `codex-mode:` frontmatter field, "session-start digest/hook injects", the `SessionEnd` `↳` fallback paragraph, and `mkdir -p` (Write creates the folder). Timeline lines: Claude appends with Edit at the end of the file under `### YYYY-MM-DD` (today's date; create the heading when absent) as `- ✎ <text>`, no time. Resume: read the journal frontmatter and `## Now`, then `git log --since=<date of last ### heading>`; reconcile. `## Now` updated at every phase boundary and before every deliberate stop — "nothing writes it for you". Keep Create template, Close steps (gh steps unchanged), language rule, state table.
-- [ ] **Step 5: `journal`** — `note` line: "append a `✎` line to `## Timeline` as `raj` describes"; drop "bundled journal script".
-- [ ] **Step 6: verify** — shared self-check for `skills/(pasadena|journal|raj)/`.
+- [x] **Step 1:** copy the three root files.
+- [x] **Step 2: frontmatter** — remove `allowed-tools` entries other than `Read`, `Grep`, `Glob` (delete the key if empty). Keep `disallowed-tools` (raj) and every other key unchanged.
+- [x] **Step 3: `pasadena`** — add after the routing list: "Before routing a request with no journal: if it reads as a bug, a failing test or a red check, invoke `pasadena:leslie` first (root cause before any fix); if it reads as new behaviour, invoke `pasadena:amy` first (failing test before code)." Remove any mention of hooks or digests.
+- [x] **Step 4: `raj`** — rewrite per spec §3.3.4: remove "mechanics are written by the hooks", every `journal.sh` call (`note`, `codex-mode`), the `codex-mode:` frontmatter field, "session-start digest/hook injects", the `SessionEnd` `↳` fallback paragraph, and `mkdir -p` (Write creates the folder). Timeline lines: Claude appends with Edit at the end of the file under `### YYYY-MM-DD` (today's date; create the heading when absent) as `- ✎ <text>`, no time. Resume: read the journal frontmatter and `## Now`, then `git log --since=<date of last ### heading>`; reconcile. `## Now` updated at every phase boundary and before every deliberate stop — "nothing writes it for you". Keep Create template, Close steps (gh steps unchanged), language rule, state table.
+- [x] **Step 5: `journal`** — `note` line: "append a `✎` line to `## Timeline` as `raj` describes"; drop "bundled journal script".
+- [x] **Step 6: verify** — shared self-check for `skills/(pasadena|journal|raj)/`.
 
 ### Task 4: `sheldon`
 
@@ -182,10 +182,10 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2, 3, 5–9)
 
-- [ ] **Step 1:** copy root. **Step 2:** trim `allowed-tools` to Read/Grep/Glob.
-- [ ] **Step 3:** delete the whole "## Codex mode" section, the `Codex: available` / `codex.sh explore` paragraph in "Understand the idea", "have it record the mode with `journal.sh codex-mode`", and Bounded-path mentions of the effective mode / `full` Writes list. Reading the code is Claude's own work.
-- [ ] **Step 4:** in "Present the design" add: "Reuse before you write: before designing a new component, helper, hook, layout or page, find the closest existing one (grep by role and by the name you would give it), read it, and extend it; propose new code only when nothing fits, and say what you checked."
-- [ ] **Step 5: verify** — shared self-check for `skills/sheldon/SKILL.md`.
+- [x] **Step 1:** copy root. **Step 2:** trim `allowed-tools` to Read/Grep/Glob.
+- [x] **Step 3:** delete the whole "## Codex mode" section, the `Codex: available` / `codex.sh explore` paragraph in "Understand the idea", "have it record the mode with `journal.sh codex-mode`", and Bounded-path mentions of the effective mode / `full` Writes list. Reading the code is Claude's own work.
+- [x] **Step 4:** in "Present the design" add: "Reuse before you write: before designing a new component, helper, hook, layout or page, find the closest existing one (grep by role and by the name you would give it), read it, and extend it; propose new code only when nothing fits, and say what you checked."
+- [x] **Step 5: verify** — shared self-check for `skills/sheldon/SKILL.md`.
 
 ### Task 5: `leonard`
 
@@ -196,10 +196,10 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2–4, 6–9)
 
-- [ ] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `EnterPlanMode`, `ExitPlanMode`, `ToolSearch`, `AskUserQuestion`, `TodoWrite`, `Bash(...)`).
-- [ ] **Step 3:** replace "Reuse what is already duplicated" bullet with: "**Reuse what is already duplicated.** Grep the files the spec touches for code by name and role; each near-copy you find becomes an instruction in the task that touches it: reuse or merge `<file:lines>`, do not copy it a third time."
-- [ ] **Step 4:** delete the Codex paragraph (`Codex: available`), `**Executor:**` rules for codex, "Codex mode `full`" subsection, Budget subsection; `**Executor:**` line in templates becomes always `claude` — remove the field from the task template entirely and from Task 0 template, plus the table row/text referring to it.
-- [ ] **Step 5: verify** — shared self-check for `skills/leonard/SKILL.md`.
+- [x] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `EnterPlanMode`, `ExitPlanMode`, `ToolSearch`, `AskUserQuestion`, `TodoWrite`, `Bash(...)`).
+- [x] **Step 3:** replace "Reuse what is already duplicated" bullet with: "**Reuse what is already duplicated.** Grep the files the spec touches for code by name and role; each near-copy you find becomes an instruction in the task that touches it: reuse or merge `<file:lines>`, do not copy it a third time."
+- [x] **Step 4:** delete the Codex paragraph (`Codex: available`), `**Executor:**` rules for codex, "Codex mode `full`" subsection, Budget subsection; `**Executor:**` line in templates becomes always `claude` — remove the field from the task template entirely and from Task 0 template, plus the table row/text referring to it.
+- [x] **Step 5: verify** — shared self-check for `skills/leonard/SKILL.md`.
 
 ### Task 6: `wolowitz` and its references
 
@@ -210,12 +210,12 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** complex
 **Satisfies:** A2/A3/A5 (with 2–5, 7–9)
 
-- [ ] **Step 1:** copy the five root files. **Step 2:** trim `allowed-tools`.
-- [ ] **Step 3: Codex out** — remove every branch on `**Executor:** codex`, `codex.sh`, `implementer-prompt-codex.md`, `codex-tasks.md`, Codex review in `finish.md` (keep the Claude review path), Codex rules in `grouped-review.md` (lines ~34–35, ~50–52). Every task is implemented by a Claude subagent with `implementer-prompt.md`.
-- [ ] **Step 4: ub-tools out** — `two-dispatch.md` delete the "the mutation check" bullet (root ~73–84) and fix the list it sat in; `SKILL.md` delete crapper/dryer/mutator steps; `make-it-right.md` rewrite (≤20 lines): after the last wave, Grep the changed files for duplicated blocks by name and role; collect each near-copy as `<file:lines> ↔ <file:lines>`; if any, run one refactor wave through `pasadena:amy` (tests stay green, behaviour unchanged); record the result in the wave's `✎` note. Finish step in `SKILL.md` keeps pointing to `references/make-it-right.md`.
-- [ ] **Step 5: journal/hook mentions** — replace "the commit hook records…", "digest", `journal.sh note` with "append a `✎` line to the journal (`raj`)".
-- [ ] **Step 6:** in the implementer brief section add the reuse sentence: "Before creating a component, helper, layout or page, find the closest existing one, read it and extend it; write new code only when nothing fits, and say what you checked." (in `SKILL.md`, not in the verbatim `implementer-prompt.md`).
-- [ ] **Step 7: verify** — shared self-check for `skills/wolowitz/(SKILL|references)`; `grep -rn 'codex\|Codex' directory/pasadena/skills/wolowitz` prints nothing.
+- [x] **Step 1:** copy the five root files. **Step 2:** trim `allowed-tools`.
+- [x] **Step 3: Codex out** — remove every branch on `**Executor:** codex`, `codex.sh`, `implementer-prompt-codex.md`, `codex-tasks.md`, Codex review in `finish.md` (keep the Claude review path), Codex rules in `grouped-review.md` (lines ~34–35, ~50–52). Every task is implemented by a Claude subagent with `implementer-prompt.md`.
+- [x] **Step 4: ub-tools out** — `two-dispatch.md` delete the "the mutation check" bullet (root ~73–84) and fix the list it sat in; `SKILL.md` delete crapper/dryer/mutator steps; `make-it-right.md` rewrite (≤20 lines): after the last wave, Grep the changed files for duplicated blocks by name and role; collect each near-copy as `<file:lines> ↔ <file:lines>`; if any, run one refactor wave through `pasadena:amy` (tests stay green, behaviour unchanged); record the result in the wave's `✎` note. Finish step in `SKILL.md` keeps pointing to `references/make-it-right.md`.
+- [x] **Step 5: journal/hook mentions** — replace "the commit hook records…", "digest", `journal.sh note` with "append a `✎` line to the journal (`raj`)".
+- [x] **Step 6:** in the implementer brief section add the reuse sentence: "Before creating a component, helper, layout or page, find the closest existing one, read it and extend it; write new code only when nothing fits, and say what you checked." (in `SKILL.md`, not in the verbatim `implementer-prompt.md`).
+- [x] **Step 7: verify** — shared self-check for `skills/wolowitz/(SKILL|references)`; `grep -rn 'codex\|Codex' directory/pasadena/skills/wolowitz` prints nothing.
 
 ### Task 7: `amy`, `leslie`
 
@@ -226,9 +226,9 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2–6, 8, 9)
 
-- [ ] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (leslie's `Bash(...codex.sh...)` → key removed).
-- [ ] **Step 3:** remove Codex branches in both (10 lines amy, 4 leslie per grep); amy's "Duplication is measured, not eyeballed: `ub-tools.sh dryer …`" → "Look for duplication with Grep by name and role in the files you touched; merge near-copies before calling the step done."
-- [ ] **Step 4: verify** — shared self-check for `skills/(amy|leslie)/`.
+- [x] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (leslie's `Bash(...codex.sh...)` → key removed).
+- [x] **Step 3:** remove Codex branches in both (10 lines amy, 4 leslie per grep); amy's "Duplication is measured, not eyeballed: `ub-tools.sh dryer …`" → "Look for duplication with Grep by name and role in the files you touched; merge near-copies before calling the step done."
+- [x] **Step 4: verify** — shared self-check for `skills/(amy|leslie)/`.
 
 ### Task 8: `penny`
 
@@ -239,9 +239,9 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2–7, 9)
 
-- [ ] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `Artifact`, `Skill(...)`, `AskUserQuestion`, `TodoWrite`, `Bash`).
-- [ ] **Step 3:** keep paths `docs/sdd/proto/<slug>/variants/<x>/index.html`, `screens/<name>.html`, `shared/`, copies like `c2`, and the default of publishing through `Artifact` + `artifact-design`. Fallback when no Artifact tool: the user opens the files, or Claude opens them with Playwright / Claude in Chrome when available. Delete "Start the server" section, `start.sh`/`stop.sh`, `.sdd/` runtime, session key, `<link … /_sdd/frame.css>`, frame.css class list, click-event reading. Choice screens carry their own inline CSS; the user names the choice in chat. Keep `decision.md` and the sign-off loop.
-- [ ] **Step 4: verify** — shared self-check; `grep -n 'frame.css\|_sdd\|server' directory/pasadena/skills/penny/SKILL.md` shows no server instructions.
+- [x] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `Artifact`, `Skill(...)`, `AskUserQuestion`, `TodoWrite`, `Bash`).
+- [x] **Step 3:** keep paths `docs/sdd/proto/<slug>/variants/<x>/index.html`, `screens/<name>.html`, `shared/`, copies like `c2`, and the default of publishing through `Artifact` + `artifact-design`. Fallback when no Artifact tool: the user opens the files, or Claude opens them with Playwright / Claude in Chrome when available. Delete "Start the server" section, `start.sh`/`stop.sh`, `.sdd/` runtime, session key, `<link … /_sdd/frame.css>`, frame.css class list, click-event reading. Choice screens carry their own inline CSS; the user names the choice in chat. Keep `decision.md` and the sign-off loop.
+- [x] **Step 4: verify** — shared self-check; `grep -n 'frame.css\|_sdd\|server' directory/pasadena/skills/penny/SKILL.md` shows no server instructions.
 
 ### Task 9: `bernie`, `stuart`
 
@@ -252,9 +252,9 @@ Each task copies its root files to the lean path, then edits them per spec §3.3
 **Complexity:** routine
 **Satisfies:** A2/A3/A5 (with 2–8)
 
-- [ ] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `Skill`, `AskUserQuestion`, `TodoWrite`, `mcp__*`, `Bash(...)`).
-- [ ] **Step 3: bernie** — `npx playwright test <file>` (line ~95) → "the project's own e2e command (the script its config or docs name) on `<file>`"; no word `npx`.
-- [ ] **Step 4: verify** — shared self-check for `skills/(bernie|stuart)/`.
+- [x] **Step 1:** copy root. **Step 2:** trim `allowed-tools` (drop `Skill`, `AskUserQuestion`, `TodoWrite`, `mcp__*`, `Bash(...)`).
+- [x] **Step 3: bernie** — `npx playwright test <file>` (line ~95) → "the project's own e2e command (the script its config or docs name) on `<file>`"; no word `npx`.
+- [x] **Step 4: verify** — shared self-check for `skills/(bernie|stuart)/`.
 
 ## Finish (wolowitz)
 Run `bash tools/lean.acceptance.sh` → `All checks passed.` A5 and A4 run last. Then PR #64 comment and `raj` close per the full workflow.
