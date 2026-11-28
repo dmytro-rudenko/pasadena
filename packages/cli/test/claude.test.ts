@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { claude } from '../src/adapters/claude.ts';
+import { claude, renderMarkdownCommand } from '../src/adapters/claude.ts';
 import { ParseError } from '../src/types.ts';
 import type { CommandSrc } from '../src/types.ts';
 import { stringifyJson } from '../src/fsops.ts';
@@ -161,6 +161,57 @@ test('removeConfig on a config with nothing of ours changes no content', () => {
   assert.equal(claude.removeConfig(stringifyJson(foreign)), stringifyJson(foreign));
 });
 
+test('rendering over a non-array event throws ParseError naming the event', () => {
+  const existing = JSON.stringify({ hooks: { PostToolUse: 'x' } });
+  assert.throws(() => claude.renderConfig(existing, SCRIPTS), (e: unknown) => {
+    assert.ok(e instanceof ParseError);
+    assert.equal((e as Error).message, 'cannot parse <settings>: "hooks.PostToolUse" is not an array');
+    return true;
+  });
+});
+
+test('rendering over a non-array event we do not own also throws ParseError naming the event', () => {
+  const existing = JSON.stringify({ hooks: { Notification: { not: 'an array' } } });
+  assert.throws(() => claude.renderConfig(existing, SCRIPTS), (e: unknown) => {
+    assert.ok(e instanceof ParseError);
+    assert.equal((e as Error).message, 'cannot parse <settings>: "hooks.Notification" is not an array');
+    return true;
+  });
+});
+
+test('removeConfig over a non-array event throws ParseError naming the event', () => {
+  const existing = JSON.stringify({ hooks: { PostToolUse: 'x' } });
+  assert.throws(() => claude.removeConfig(existing), (e: unknown) => {
+    assert.ok(e instanceof ParseError);
+    assert.equal((e as Error).message, 'cannot parse <settings>: "hooks.PostToolUse" is not an array');
+    return true;
+  });
+});
+
+test('removeConfig on {"hooks":{}} returns the text unchanged instead of deleting the file', () => {
+  const existing = '{"hooks":{}}';
+  assert.equal(claude.removeConfig(existing), existing);
+});
+
+test('removeConfig on an empty object returns the text unchanged', () => {
+  assert.equal(claude.removeConfig('{}'), '{}');
+});
+
+test('removeConfig on a file with nothing of ours returns it byte for byte, not reformatted', () => {
+  const existing = '{"model":"x",  "hooks":{"PostToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"echo edited"}]}]}}\n';
+  assert.equal(claude.removeConfig(existing), existing);
+});
+
+test('removeConfig on a foreign event with an empty array keeps it, since none of it is ours', () => {
+  const existing = '{"hooks":{"Notification":[]}}';
+  assert.equal(claude.removeConfig(existing), existing);
+});
+
+test('removeConfig on ours plus a foreign empty array removes only ours and returns the JSON, not null', () => {
+  const existing = claude.renderConfig(stringifyJson({ hooks: { Notification: [] } }), SCRIPTS);
+  assert.equal(claude.removeConfig(existing), stringifyJson({ hooks: { Notification: [] } }));
+});
+
 const BAZINGA: CommandSrc = {
   name: 'bazinga',
   description: 'Backward-compatible alias for /pasadena',
@@ -178,7 +229,7 @@ test('renderCommands writes <name>.md with description and quoted argument-hint 
     {
       path: 'bazinga.md',
       content:
-        '---\ndescription: Backward-compatible alias for /pasadena\nargument-hint: "[what you want to build]"\n---\n' +
+        '---\ndescription: "Backward-compatible alias for /pasadena"\nargument-hint: "[what you want to build]"\n---\n' +
         '\n`/bazinga` is an alias for `/pasadena`.\n\nSecond line.\n',
     },
   ]);
@@ -188,7 +239,7 @@ test('renderCommands omits the argument-hint line when there is none and never w
   const [out] = claude.renderCommands([ISSUE]);
   assert.equal(
     out.content,
-    '---\ndescription: Take a GitHub issue into work through the Pasadena workflow\n---\n\nWork on the issue.\n',
+    '---\ndescription: "Take a GitHub issue into work through the Pasadena workflow"\n---\n\nWork on the issue.\n',
   );
   assert.ok(!out.content.includes('argument-hint'));
   assert.ok(!out.content.includes('allowed-tools'));
@@ -200,6 +251,38 @@ test('renderCommands renders both commands in the order given', () => {
     out.map((f) => f.path),
     ['bazinga.md', 'issue.md'],
   );
-  assert.ok(out[1].content.startsWith('---\ndescription: Take a GitHub issue'));
+  assert.ok(out[1].content.startsWith('---\ndescription: "Take a GitHub issue'));
   assert.ok(out[1].content.includes('\nargument-hint: "<issue number>"\n---\n'));
+});
+
+test('renderCommands is renderMarkdownCommand with the argument hint on', () => {
+  const [out] = claude.renderCommands([BAZINGA]);
+  assert.equal(out.content, renderMarkdownCommand(BAZINGA, { argumentHint: true }));
+});
+
+test('renderMarkdownCommand writes description and argument-hint as JSON-quoted strings that stay YAML-safe', () => {
+  const tricky: CommandSrc = {
+    name: 'issue',
+    description: 'Say "hi": now # not a comment',
+    argumentHint: '[a: b] "c"',
+    body: 'Body\n',
+  };
+  assert.equal(
+    renderMarkdownCommand(tricky, { argumentHint: true }),
+    '---\ndescription: "Say \\"hi\\": now # not a comment"\nargument-hint: "[a: b] \\"c\\""\n---\nBody\n',
+  );
+});
+
+test('renderMarkdownCommand with argumentHint off omits the argument-hint line even when the command has one', () => {
+  assert.equal(
+    renderMarkdownCommand(BAZINGA, { argumentHint: false }),
+    '---\ndescription: "Backward-compatible alias for /pasadena"\n---\n' + BAZINGA.body,
+  );
+});
+
+test('renderMarkdownCommand with argumentHint on but no hint on the command omits the line', () => {
+  assert.equal(
+    renderMarkdownCommand(ISSUE, { argumentHint: true }),
+    '---\ndescription: "Take a GitHub issue into work through the Pasadena workflow"\n---\n' + ISSUE.body,
+  );
 });
