@@ -763,7 +763,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 **Satisfies:** `bash and kcov` у `skills/skills.test.sh`; `.gitignore has …` у `hooks/ub-tools.test.sh`.
 
-Тести вже написав Task 0, тому це implementer alone. Два рядки з версією `0.32.0` у `skills/skills.test.sh` — це наявні тести, які мусять перейти на `0.33.0` разом із маніфестами.
+Тести вже написав Task 0, тому це implementer alone. Три перевірки версії `0.32.0` у `skills/skills.test.sh` (`:299`, `:421` і цикл маніфестів біля `:442`) — це наявні тести, які мусять перейти на `0.33.0` разом із маніфестами.
 
 - [ ] **Step 1: run, watch fail.** `bash skills/skills.test.sh`: «no kcov», «not on 0.33.0».
 - [ ] **Step 2: implement.**
@@ -784,7 +784,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
     License: GNU General Public License, version 2.
     ```
 
-  - Версія `0.32.0` → `0.33.0` у двох маніфестах і в двох наявних перевірках `skills/skills.test.sh` (`"version": "0.32.0"` + текст fail-повідомлення).
+  - Версія `0.32.0` → `0.33.0` у двох маніфестах і в трьох наявних перевірках `skills/skills.test.sh` — `:299`, `:421` і цикл маніфестів біля `:442` (`"version": "0.32.0"` + текст fail-повідомлення).
 - [ ] **Step 3: run, watch pass.** `bash skills/skills.test.sh` → `All checks passed.`
 
 ---
