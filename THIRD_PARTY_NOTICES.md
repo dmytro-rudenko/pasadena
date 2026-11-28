@@ -359,3 +359,12 @@ Forks: <https://github.com/dmytro-rudenko/dryer>, <https://github.com/dmytro-rud
 Copyright (C) 2026 by Robert C. Martin
 
 BSD Zero Clause License
+
+## SimonKagstrom/kcov
+
+`hooks/ub-tools.sh install` downloads kcov at a pinned commit and builds it
+on the user's machine; pasadena does not redistribute it.
+
+Source: <https://github.com/SimonKagstrom/kcov>
+
+License: GNU General Public License, version 2.

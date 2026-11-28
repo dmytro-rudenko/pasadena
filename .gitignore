@@ -6,3 +6,8 @@
 
 # Local git worktrees
 .worktrees/
+
+# Quality-gate output (crapper, mutator, kcov).
+target/
+.metrics/
+coverage/
