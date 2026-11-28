@@ -13,15 +13,17 @@ command that writes no coverage report would score every function at 0%.
 
 **Not installed.** When a run prints `unavailable (not installed`, ask the
 user once through `AskUserQuestion` whether to run `ub-tools.sh install`: it
-downloads unclebob's dryer, crapper and mutator at pinned commits and runs
-them on this machine. On no, or on any other `unavailable`, skip that step and
-put `<tool>: skipped (<reason>)` in the final PR comment.
+downloads the dmytro-rudenko forks of unclebob's dryer, crapper and mutator
+at pinned commits and runs them on this machine. On no, or on any other
+`unavailable`, skip that step and put `<tool>: skipped (<reason>)` in the
+final PR comment.
 
 1. **Structure.** Run `ub-tools.sh crapper <files>` and
    `ub-tools.sh dryer <files>`. Findings: every function with CRAP 10 or
    above, every pair at 0.8 or above. A `warning: … is not gitignored` line
-   means that folder stays out of every commit. An `unchecked: N JS files`
-   line goes in the final PR comment.
+   means that folder stays out of every commit. The `unchecked:` lines of
+   crapper, dryer and mutator go in the final PR comment as one line per
+   language, naming the tools that do not read it.
    The findings go to one fix wave per `references/two-dispatch.md`, through
    `pasadena:amy` as pin, change, prove: one task agent, who invokes amy,
    pins the current behaviour of every function the findings name in its
@@ -32,10 +34,11 @@ put `<tool>: skipped (<reason>)` in the final PR comment.
    `refactor(<scope>): crapper and dryer findings`. No findings, no wave.
 2. **Tests.** Run `ub-tools.sh mutator --scan <files>` and leave out every
    file with more than 50 sites — mutator's `--mutation-warning` default —
-   naming it in the final PR comment. Run
-   `ub-tools.sh mutator <the rest> -- "<test command>"`. `mutator exit: 3` means
-   survivors: one task agent kills them and covers the uncovered lines in its
-   test half, then, after the checkpoint, deletes the code no test can reach.
+   naming it in the final PR comment. Its `unchecked:` lines join the Structure
+   report. Run `ub-tools.sh mutator <the rest> -- "<test command>"`.
+   `mutator exit: 3` means survivors: one task agent kills them and covers
+   the uncovered lines in its test half, then, after the checkpoint, deletes
+   the code no test can reach.
    Commit `test(<scope>): mutator survivors`. `mutator exit: 2` means the
    baseline tests failed: invoke `pasadena:leslie` before anything else.
 3. In a session without subagents, run both fix waves yourself through
