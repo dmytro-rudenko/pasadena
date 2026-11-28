@@ -7,7 +7,6 @@ allowed-tools:
   - Read
   - Grep
   - Glob
-  - LS
 disallowed-tools:
   - NotebookEdit
 ---

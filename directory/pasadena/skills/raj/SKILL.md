@@ -139,7 +139,8 @@ be trimmed to {status, code} before stringify so the root cause remains visible.
 ## Resume
 
 Read the journal frontmatter and `## Now`, then
-`git log --since=<date of the last ### heading>`. Read the rest of the journal
+`git log --since="<date of the last ### heading> 00:00"`, or the frontmatter
+`started:` date when the timeline has no `###` heading yet. Read the rest of the journal
 **only** when that leaves required context unresolved. Continue from the
 documented next step.
 

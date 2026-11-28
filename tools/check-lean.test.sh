@@ -125,6 +125,49 @@ check "11 verbatim copy differs" 1 "directory/pasadena/commands/bazinga.md: diff
 fresh; printf '# builder\n' >"$L/skills/sheldon/builder-check-prompt.md"; rm "$T/skills/sheldon/builder-check-prompt.md"
 check "11 root counterpart missing" 1 "directory/pasadena/skills/sheldon/builder-check-prompt.md: root counterpart missing: skills/sheldon/builder-check-prompt.md"
 
+# Fix wave: real YAML frontmatter forms for check 6.
+G="directory/pasadena/skills/alpha/SKILL.md: allowed-tools grants Bash(git push *)"
+fresh; sed -i 's/^  - Read$/- Bash(git push *)/' "$L/skills/alpha/SKILL.md"
+check "6e unindented list item" 1 "$G"
+fresh; sed -i 's/^allowed-tools:$/allowed-tools:\n\n# comment\n  - Bash(git push *)/' "$L/skills/alpha/SKILL.md"
+check "6f blank line and comment before item" 1 "$G"
+fresh; sed -i 's/^  - Read$/  - Read\n  - Bash(git push *)/; s/$/\r/' "$L/skills/alpha/SKILL.md"
+check "6g CRLF line endings" 1 "$G"
+fresh; sed -i 's/^  - Read$/  - Read\n  - Bash(git push *)/; 1s/^/\xef\xbb\xbf/' "$L/skills/alpha/SKILL.md"
+check "6h UTF-8 BOM" 1 "$G"
+fresh; sed -i 's/^allowed-tools:$/"allowed-tools":/; s/^  - Read$/  - Read\n  - Bash(git push *)/' "$L/skills/alpha/SKILL.md"
+check "6i quoted key" 1 "$G"
+fresh; sed -i '/^  - Read$/d; s/^allowed-tools:$/allowed-tools: [Read, "Bash(git push *)"]/' "$L/skills/alpha/SKILL.md"
+check "6j flow list grant" 1 "$G"
+fresh; sed -i '/^  - Read$/d; s/^allowed-tools:$/allowed-tools: [Read, Grep]/' "$L/skills/alpha/SKILL.md"
+check "6k clean flow list" 0 "check-lean: ok"
+
+fresh; printf '#!/bin/sh\necho hi\n' >"$L/skills/alpha/x.png"
+check "12 image content checked" 1 "directory/pasadena/skills/alpha/x.png: not a valid image"
+
+fresh; ln -s /etc/hostname "$L/skills/alpha/lnk.md"
+check "13 symlink" 1 "directory/pasadena/skills/alpha/lnk.md: symlink not allowed"
+
+fresh; mkdir -p "$L/skills/alpha/.git"; printf 'echo\n' >"$L/skills/alpha/.git/x.sh"
+check "14 .git is not exempt" 1 "directory/pasadena/skills/alpha/.git/x.sh: file type not allowed"
+
+fresh; : >"$L/skills/alpha/empty.md"
+check "15 empty file" 0 "check-lean: ok"
+
+fresh; skill "$T/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
+printf '\nsee pasadena:amy-style guide\n' >>"$L/skills/alpha/SKILL.md"
+check "9b skill name followed by suffix" 0 "check-lean: ok"
+fresh; skill "$T/skills/amy/SKILL.md" amy; skill "$L/skills/amy/SKILL.md" amy
+printf '\nsee pasadena:ghost-x\n' >>"$L/skills/alpha/SKILL.md"
+check "9c hyphenated unknown skill" 1 "directory/pasadena/skills/alpha/SKILL.md: unknown skill pasadena:ghost-x"
+
+NOJQ="$WORK/nojq"
+mkdir -p "$NOJQ"
+for t in bash find sort grep awk head tr wc file cmp realpath basename dirname diff sed cat mkdir cp rm; do
+  ln -s "$(command -v "$t")" "$NOJQ/$t"
+done
+fresh; PATH="$NOJQ" check "16 jq missing" 2 "check-lean: jq is required"
+
 echo
 if [ "$fails" -gt 0 ]; then
   echo "FAILED: $fails"

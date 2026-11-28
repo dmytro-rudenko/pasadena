@@ -14,5 +14,7 @@ and security reviews.
    `**Writes:**` is the files the pairs name plus their test files. Commit
    `refactor(<scope>): merge duplicated code`. No pairs, no wave. In a session
    without subagents, run it yourself through `pasadena:amy`.
-4. One round, no loop. Record the result — the pairs found and what was
-   merged or left — in the wave's `✎` note. Then start the reviews.
+4. One round, no loop. Record the result in the final PR comment: the pairs
+   found and what was merged. When no pairs are found, put
+   `make it right: no duplicates found` there. Pairs left unmerged after the
+   one wave go there with their `file:line`. Then start the reviews.

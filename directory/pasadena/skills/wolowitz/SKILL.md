@@ -29,10 +29,10 @@ has no subagents or the wave has one task, see **Without subagents** and
 `references/two-dispatch.md`; anything larger goes to the wave's subagents,
 whose contexts are discarded, which is what lets one session run every wave.
 
-`git push` is deliberately absent from the pre-approved list — a push to a
-shared branch is one of the four stop gates below, so it asks. The plan's
-verification command asks once when its runner is not in the list; approve it
-and the rest of the build runs uninterrupted.
+This plugin pre-approves only reading tools, so every shell, `git` and `gh`
+command asks for permission on its own. A push to a shared branch is still one
+of the four stop gates below: approving a command never stands in for that
+stop.
 
 ## Models
 
