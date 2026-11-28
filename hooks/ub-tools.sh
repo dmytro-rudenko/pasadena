@@ -3,7 +3,7 @@ set -uo pipefail
 
 DRYER_SHA=ad371d460854b937039410d2c3889a4da94a753a
 CRAPPER_SHA=9b10443eaffa729bc1567e56152bf52d8d01c684
-MUTATOR_SHA=ca5e6f5449a1972715611627ac8180cf03d0686a
+MUTATOR_SHA=a295b26ffdf5962c41daedb9c7dbe61432ef67c1
 UB_REPO=https://github.com/dmytro-rudenko
 # codemaster languages a pinned tool may not read. A pin bump changes the SHA
 # and the tool's *_READS line in the same commit.
@@ -196,45 +196,67 @@ cmd_mutator() {
   unchecked_report mutator "${scope[@]}"
 }
 
+# fetch_pinned <src> <repo> <sha> [extra refspec]: a fresh checkout of <sha>.
+fetch_pinned() {
+  local src="$1" repo="$2" sha="$3" ref=FETCH_HEAD
+  rm -rf "$src" && mkdir -p "$src" && git -C "$src" init -q &&
+    git -C "$src" fetch -q --depth 1 "$repo" "$sha" || return 1
+  if [ "$#" -gt 3 ]; then
+    git -C "$src" fetch -q --depth 1 "$repo" "$4" || return 1
+    ref="$sha"
+  fi
+  git -C "$src" checkout -q "$ref"
+}
+
+# first_missing <tool>...: prints the first tool not on PATH; fails when all are there.
+first_missing() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "$tool"; return 0; }
+  done
+  return 1
+}
+
+build_kcov() {
+  local src="$1" dir="$2"
+  fetch_pinned "$src" "$KCOV_REPO" "$KCOV_SHA" "refs/tags/$KCOV_TAG:refs/tags/$KCOV_TAG" &&
+    cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
+    make -C "$src/build" -j2 &&
+    cp "$src/build/src/kcov" "$dir/bin/kcov" &&
+    chmod +x "$dir/bin/kcov"
+}
+
 install_kcov() {
   local dir="$UB_HOME/kcov" src="$UB_HOME/src/kcov" tool
   if [ -x "$dir/bin/kcov" ] && [ "$("$dir/bin/kcov" --version 2>/dev/null)" = "kcov v43" ]; then
     echo "installed: kcov in $dir/bin"; return 0
   fi
-  for tool in cmake c++ make; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "install: kcov skipped ($tool not found)"; return 0; }
-  done
+  if tool="$(first_missing cmake c++ make)"; then
+    echo "install: kcov skipped ($tool not found)"; return 0
+  fi
   mkdir -p "$dir/bin"
-  { rm -rf "$src" && mkdir -p "$src" &&
-    git -C "$src" init -q &&
-    git -C "$src" fetch -q --depth 1 "$KCOV_REPO" "$KCOV_SHA" &&
-    git -C "$src" fetch -q --depth 1 "$KCOV_REPO" "refs/tags/$KCOV_TAG:refs/tags/$KCOV_TAG" &&
-    git -C "$src" checkout -q "$KCOV_SHA" &&
-    cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
-    make -C "$src/build" -j2 &&
-    cp "$src/build/src/kcov" "$dir/bin/kcov" &&
-    chmod +x "$dir/bin/kcov"; } >"$dir/build.log" 2>&1 ||
+  build_kcov "$src" "$dir" >"$dir/build.log" 2>&1 ||
     { echo "install: kcov build failed (see $dir/build.log)"; return 0; }
   echo "installed: kcov in $dir/bin"
 }
 
-cmd_install() {
-  command -v git >/dev/null 2>&1 || { echo "install: unavailable (git not found)"; return 0; }
-  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return 0; }
-  local tool sha src
+fetch_tools() {
+  local tool sha
   for tool in dryer crapper mutator; do
     case "$tool" in
       dryer) sha="$DRYER_SHA" ;;
       crapper) sha="$CRAPPER_SHA" ;;
       mutator) sha="$MUTATOR_SHA" ;;
     esac
-    src="$UB_HOME/src/$tool"
-    { rm -rf "$src" && mkdir -p "$src" &&
-      git -C "$src" init -q &&
-      git -C "$src" fetch -q --depth 1 "$UB_REPO/$tool.git" "$sha" &&
-      git -C "$src" checkout -q FETCH_HEAD; } ||
-      { echo "install: failed to fetch $tool@$sha"; return 0; }
+    fetch_pinned "$UB_HOME/src/$tool" "$UB_REPO/$tool.git" "$sha" ||
+      { echo "install: failed to fetch $tool@$sha"; return 1; }
   done
+}
+
+cmd_install() {
+  command -v git >/dev/null 2>&1 || { echo "install: unavailable (git not found)"; return 0; }
+  python_ok || { echo "install: unavailable (python3 >= 3.11 not found)"; return 0; }
+  fetch_tools || return 0
   python3 -m pip install --quiet --upgrade --target "$UB_HOME/lib" \
     "$UB_HOME/src/dryer" "$UB_HOME/src/crapper" "$UB_HOME/src/mutator" ||
     { echo "install: pip failed"; return 0; }

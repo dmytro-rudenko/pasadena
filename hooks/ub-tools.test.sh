@@ -160,7 +160,7 @@ assert_exit0 $? "install exits 0"
 gitlog="$(cat "$work/git.log")"
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/dryer.git ad371d460854b937039410d2c3889a4da94a753a" "dryer fetched from the fork at HEAD"
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/crapper.git 9b10443eaffa729bc1567e56152bf52d8d01c684" "crapper fetched from the fork at HEAD"
-assert_contains "$gitlog" "https://github.com/dmytro-rudenko/mutator.git ca5e6f5449a1972715611627ac8180cf03d0686a" "mutator fetched from the fork at HEAD"
+assert_contains "$gitlog" "https://github.com/dmytro-rudenko/mutator.git a295b26ffdf5962c41daedb9c7dbe61432ef67c1" "mutator fetched from the fork at HEAD"
 assert_contains "$gitlog" "checkout -q FETCH_HEAD" "pinned commit checked out"
 assert_contains "$(cat "$work/py.log")" "-m pip install --quiet --upgrade --target $work/inst/pasadena/ub-tools/lib" "pip installs into lib without a venv"
 assert_contains "$out" "installed: dryer crapper mutator" "install reports success"
@@ -173,6 +173,8 @@ chmod +x "$badgit/git" "$badgit/python3"
 out="$(PATH="$badgit:/usr/bin:/bin" XDG_DATA_HOME="$work/inst-fetch" bash "$TOOL" install)"
 assert_exit0 $? "install exits 0 when fetch fails"
 assert_contains "$out" "install: failed to fetch dryer@ad371d460854b937039410d2c3889a4da94a753a" "fetch failure reported"
+assert_not_contains "$(cat "$work/badgit.log")" "src/crapper" "fetch failure stops before the next tool"
+assert_not_contains "$out" "installed:" "fetch failure installs nothing"
 
 badpip="$work/badpip"
 mkdir -p "$badpip"
@@ -298,6 +300,19 @@ assert_contains "$out" "installed: kcov in" "kcov v43 already there"
   { echo "  FAIL — present kcov v43 is not rebuilt"; fails=$((fails + 1)); }
 out="$(FAKE_MAKE_FAIL=1 PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k3" bash "$TOOL" install)"
 assert_contains "$out" "install: kcov build failed (see $work/k3/pasadena/ub-tools/kcov/build.log)" "failed kcov build reported"
+for fail in kcov.git refs/tags/; do
+  kgit="$work/kgit-${fail%%[./]*}"
+  mkdir -p "$kgit"
+  printf '#!/usr/bin/env bash\nfor a in "$@"; do [[ "$a" == *%s* ]] && exit 1; done\necho "$*" >>"%s/kgit.log"\n' "$fail" "$work" >"$kgit/git"
+  chmod +x "$kgit/git"
+  : >"$work/cmake.log"
+  : >"$work/kgit.log"
+  out="$(PATH="$kgit:$inst:$kbin:$minbin" XDG_DATA_HOME="$work/kf-${fail%%[./]*}" bash "$TOOL" install)"
+  assert_contains "$out" "install: kcov build failed (see $work/kf-${fail%%[./]*}/pasadena/ub-tools/kcov/build.log)" "kcov fetch failing on $fail reported as build failure"
+  [ ! -s "$work/cmake.log" ] && echo "  ok  — kcov fetch failing on $fail builds nothing" ||
+    { echo "  FAIL — kcov fetch failing on $fail builds nothing"; fails=$((fails + 1)); }
+  assert_not_contains "$(cat "$work/kgit.log")" "checkout -q a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov fetch failing on $fail checks nothing out"
+done
 cat >"$fakebin/fake-kenv" <<'EOF'
 #!/usr/bin/env bash
 echo "KCOV=${KCOV:-unset}"
