@@ -59,7 +59,7 @@ diff with `reviewer-prompt.md`. Its new findings are the next round; after
 round 3 they are parked.
 
 Without subagents, you make the group's fixes yourself through amy
-(`pasadena:amy`) and review them yourself; the fix commits follow the same
+(`pasadena:amy` in the Claude plugin) and review them yourself; the fix commits follow the same
 rules.
 
 ## Fix commits

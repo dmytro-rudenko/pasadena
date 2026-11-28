@@ -297,7 +297,7 @@ grep -qF '| Task agent, `complex`-задача, раунд 3, фінальний
 ! grep -qF 'stays on your own settings' "$ROOT/README.md" || fail "README.md: the main session still stays on the user's settings"
 ! grep -qF 'лишається на ваших налаштуваннях' "$ROOT/README.uk.md" || fail "README.uk.md: the main session still stays on the user's settings"
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
+  grep -qF '"version": "0.34.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.0"
 done
 grep -qF '2026-11-02-skill-frontmatter-models.md' "$ROOT/docs/sdd/specs/2026-11-01-skill-model-routing.md" ||
   fail "docs/sdd/specs/2026-11-01-skill-model-routing.md: no link to the spec that supersedes it"
@@ -419,7 +419,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'PASADENA_DRYER' "$ROOT/$readme" || fail "$readme: no PASADENA_DRYER"
   grep -qF 'bash plugins/pasadena/hooks/ub-tools.test.sh' "$ROOT/$readme" || fail "$readme: no ub-tools check"
 done
-grep -qF '"version": "0.33.0"' "$PLUGIN/.claude-plugin/plugin.json" || fail "plugin.json: not 0.33.0"
+grep -qF '"version": "0.34.0"' "$PLUGIN/.claude-plugin/plugin.json" || fail "plugin.json: not 0.34.0"
 [ "$fails" -eq "$before" ] && ok "ub-mode quality gates checked"
 
 echo "ub-tools codemaster languages"
@@ -440,7 +440,7 @@ for readme in README.md README.uk.md; do
 done
 ! grep -qF 'the JS count' "$ROOT/README.md" || fail "README.md: still says the JS count"
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
+  grep -qF '"version": "0.34.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.0"
 done
 [ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
 
@@ -452,7 +452,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'PASADENA_KCOV' "$ROOT/$readme" || fail "$readme: no PASADENA_KCOV"
 done
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.33.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.33.0"
+  grep -qF '"version": "0.34.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.0"
 done
 [ "$fails" -eq "$before" ] && ok "bash and kcov checked"
 
@@ -564,7 +564,7 @@ require amy 'every end-state constraint test passes'
 [ "$fails" -eq "$before" ] && ok "global constraints checked"
 
 echo "Manifest versions"
-manifests="plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json"
+manifests="plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json packages/cli/package.json"
 before=$fails
 for manifest in $manifests; do
   count="$(grep -c '"version"' "$ROOT/$manifest")"
@@ -575,6 +575,36 @@ if [ -z "$versions" ] || [ "$(wc -l <<<"$versions")" -ne 1 ]; then
   fail "manifest versions differ: $(tr '\n' ' ' <<<"$versions")"
 fi
 [ "$fails" -eq "$before" ] && ok "manifest versions checked"
+
+echo "skill names"
+before=$fails
+# Outside the Claude plugin a skill has no `pasadena:` prefix, so every body
+# line that names `pasadena:<name>` must also say `in the Claude plugin`.
+# Skipped: frontmatter, fenced code blocks, and the literal line below.
+name_files=()
+while IFS= read -r f; do name_files+=("$f"); done < <(find "$SKILLS" -type f -name '*.md' | sort)
+commands=0
+for f in "$PLUGIN"/.claude/commands/*.md; do
+  [ -f "$f" ] && name_files+=("$f") && commands=$((commands + 1))
+done
+[ "$commands" -gt 0 ] || fail "skill names: no command files found in $PLUGIN/.claude/commands"
+[ "${#name_files[@]}" -gt 0 ] || fail "skill names: no Markdown files found to scan"
+for f in "${name_files[@]}"; do
+  rel="${f#"$ROOT"/}"
+  while IFS= read -r hit; do
+    [ -n "$hit" ] || continue
+    fail "$hit without a bare-name hint"
+  done < <(awk -v rel="$rel" '
+    FNR == 1 && $0 == "---" { fm = 1; next }
+    fm { if ($0 == "---") fm = 0; next }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    fence { next }
+    $0 == "Review for pasadena:wolowitz" { next }
+    index($0, "in the Claude plugin") { next }
+    match($0, /pasadena:[a-z][a-z-]*/) { print rel ":" FNR ": " substr($0, RSTART, RLENGTH) }
+  ' "$f")
+done
+[ "$fails" -eq "$before" ] && ok "skill names work outside the plugin"
 
 echo
 if [ "$fails" -gt 0 ]; then

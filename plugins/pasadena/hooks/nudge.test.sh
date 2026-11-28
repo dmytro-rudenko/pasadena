@@ -62,6 +62,11 @@ assert_empty "$(run 'що таке монада?')" "unrelated prompt stays sile
 assert_empty "$(PASADENA_NUDGE=0 run 'полагодь тест')" "PASADENA_NUDGE=0 turns it off"
 assert_empty "$(run 'полагодь тест' "$plain")" "silent outside a Git repo"
 
+echo "== platform output =="
+out="$(PASADENA_PLATFORM=gemini run 'fix the crash')"
+assert_contains "$(jq -r '.hookSpecificOutput.hookEventName' <<<"$out" 2>/dev/null)" "BeforeAgent" "gemini: bug prompt gets BeforeAgent"
+assert_contains "$out" "pasadena:leslie" "gemini: the nudge text still points to leslie"
+
 echo "== registration =="
 assert_contains "$(jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "$DIR/claude-hooks.json")" \
   'hooks/nudge.sh' "Claude Code registers UserPromptSubmit"

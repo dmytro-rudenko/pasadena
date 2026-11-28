@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
+. "$(dirname "$0")/emit.sh"
 input="$(cat)"
 [ "${PASADENA_REUSE:-1}" = "0" ] && exit 0
 
@@ -27,10 +28,6 @@ run_te() {
   fi
 }
 
-emit() {
-  jq -n --arg e "$1" --arg ctx "$2" '{hookSpecificOutput:{hookEventName:$e,additionalContext:$ctx}}'
-}
-
 repomap_state() {
   [ -n "$te_bin" ] || return 0
   run_te config | jq -r '.other.repomap // .repomap // empty' 2>/dev/null
@@ -45,7 +42,7 @@ case "$mode" in
         *) ctx="$ctx"$'\n\n'"$hint" ;;
       esac
     fi
-    emit SessionStart "$ctx"
+    pasadena_emit SessionStart "$ctx"
     ;;
   subagent-start)
     agent="$(jq -r '.agent_type // empty' <<<"$input" 2>/dev/null)"
@@ -63,7 +60,7 @@ case "$mode" in
         fi
         ;;
     esac
-    emit SubagentStart "$ctx"
+    pasadena_emit SubagentStart "$ctx"
     ;;
 esac
 exit 0

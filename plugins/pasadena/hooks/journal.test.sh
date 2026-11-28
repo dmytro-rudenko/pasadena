@@ -359,6 +359,19 @@ ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
 assert_empty "$(grep 'Artifacts' <<<"$ctx")" "no artifacts, no artifacts block"
 rm -rf "$d"
 
+echo "== Plugin scripts path in the digest =="
+
+d="$(setup_repo)"
+git -C "$d" checkout -q -b feat/x
+make_journal "$d" "feat-x"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Plugin scripts live beside \`$HOOK\`." "journal: digest names the plugin scripts path"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PASADENA_PLATFORM=gemini bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Plugin scripts live beside \`$HOOK\`." "journal, gemini: digest names the plugin scripts path"
+rm -rf "$d"
+
 echo "== Codex availability in the digest =="
 
 fakebin="$(mktemp -d)"
@@ -382,6 +395,27 @@ assert_contains "$ctx" "Codex: available" "journal: digest says Codex is availab
 out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PASADENA_CODEX=0 bash "$HOOK" session-start)"
 ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
 assert_contains "$ctx" "Codex: off" "journal: digest says Codex is off"
+rm -rf "$d" "$fakebin"
+
+echo "== Codex line by platform =="
+
+fakebin="$(mktemp -d)"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$fakebin/codex"
+chmod +x "$fakebin/codex"
+
+d="$(setup_repo)"
+git -C "$d" checkout -q -b feat/x
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PASADENA_PLATFORM=gemini PATH="$fakebin:$PATH" bash "$HOOK" session-start)"
+assert_eq "$(jq -r '.hookSpecificOutput.hookEventName' <<<"$out")" "SessionStart" "gemini, no journal: event name is SessionStart"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_empty "$(grep 'Codex:' <<<"$ctx")" "gemini, no journal: no Codex: line"
+assert_empty "$(grep 'Codex mode' <<<"$ctx")" "gemini, no journal: no Codex mode line"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PATH="$fakebin:$PATH" bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Codex:" "PASADENA_PLATFORM unset, no journal: Codex: line stays"
+out="$(printf '{"cwd":"%s","source":"startup"}' "$d" | PASADENA_PLATFORM=claude PATH="$fakebin:$PATH" bash "$HOOK" session-start)"
+ctx="$(jq -r '.hookSpecificOutput.additionalContext' <<<"$out")"
+assert_contains "$ctx" "Codex:" "claude, no journal: Codex: line stays"
 rm -rf "$d" "$fakebin"
 
 echo "== Codex mode =="

@@ -2,7 +2,7 @@
 
 Bare file names here, apart from `codex.sh` and `ub-tools.sh`, live in the
 skill directory above this file, and other paths are relative to the plugin
-root. `ub-tools.sh` sits beside `journal.sh`. `SKILL.md` stays in context.
+root. `ub-tools.sh` sits beside `journal.sh` (the path the session-start digest names on its `Plugin scripts live beside …` line). `SKILL.md` stays in context.
 
 Most tasks are built by one task agent in two halves, with your gates between
 them: dispatched with `test-writer-prompt.md`, it writes the tests and stops on
@@ -80,7 +80,7 @@ rounds.
      reports them. `mutator exit: 3` means survivors: a test fix to the task
      agent through **The checkpoint.**, naming each survivor; it counts as a
      round.
-     `mutator exit: 2` means the baseline failed: invoke `pasadena:leslie`. On
+     `mutator exit: 2` means the baseline failed: invoke `leslie` (`pasadena:leslie` in the Claude plugin). On
      `unavailable`, skip the check and put `mutator: skipped (<reason>)` in the
      wave's `✎` note; the install question belongs to
      `references/make-it-right.md`. A task whose `**Writes:**` holds no
@@ -138,7 +138,7 @@ its reported files must all be test files.
 ## A wave of one task
 
 A wave whose only task is not `**Executor:** codex` is built inline: run it as
-in **Without subagents** in `SKILL.md`, invoking `pasadena:amy` and working
+in **Without subagents** in `SKILL.md`, invoking `amy` (`pasadena:amy` in the Claude plugin) and working
 yourself, while reviews keep their schedule and their subagents. Write `inline`
 in the wave's `✎` note. A paired task applies Gate red, with its checksums and
 scratchpad copy, after your red, and Gate green, with the mutation check, after
