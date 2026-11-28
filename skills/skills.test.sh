@@ -421,6 +421,28 @@ done
 grep -qF '"version": "0.31.1"' "$ROOT/.claude-plugin/plugin.json" || fail "plugin.json: not 0.31.1"
 [ "$fails" -eq "$before" ] && ok "ub-mode quality gates checked"
 
+echo "ub-tools codemaster languages"
+before=$fails
+! grep -rqF 'unchecked: N ''JS' "$SKILLS" || fail "skills: still name the old JS-only unchecked line"
+require_flat leonard 'dmytro-rudenko forks'
+require_flat leonard 'each language once'
+require_ref_flat make-it-right.md 'dmytro-rudenko forks'
+require_ref_flat make-it-right.md 'one line per language'
+require_ref_flat make-it-right.md 'join the Structure report'
+require_ref_flat two-dispatch.md 'Finish reports them'
+for tool in dryer crapper mutator; do
+  grep -qF "https://github.com/dmytro-rudenko/$tool" "$ROOT/THIRD_PARTY_NOTICES.md" || fail "THIRD_PARTY_NOTICES.md: no $tool fork"
+done
+for readme in README.md README.uk.md; do
+  grep -qF 'github.com/dmytro-rudenko/dryer' "$ROOT/$readme" || fail "$readme: no dryer fork"
+  grep -qF 'C++' "$ROOT/$readme" || fail "$readme: no codemaster language list"
+done
+! grep -qF 'the JS count' "$ROOT/README.md" || fail "README.md: still says the JS count"
+for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+  grep -qF '"version": "0.32.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.32.0"
+done
+[ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
+
 echo "Folded subagents"
 before=$fails
 require_ref_flat two-dispatch.md 'Send the same agent, through `SendMessage`,'

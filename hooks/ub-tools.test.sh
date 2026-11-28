@@ -158,6 +158,9 @@ chmod +x "$inst/git" "$inst/python3"
 out="$(PATH="$inst:/usr/bin:/bin" XDG_DATA_HOME="$work/inst" bash "$TOOL" install)"
 assert_exit0 $? "install exits 0"
 gitlog="$(cat "$work/git.log")"
+assert_contains "$gitlog" "https://github.com/dmytro-rudenko/dryer.git ad371d460854b937039410d2c3889a4da94a753a" "dryer fetched from the fork at HEAD"
+assert_contains "$gitlog" "https://github.com/dmytro-rudenko/crapper.git fdd0c01387e4211c74b23c2cdd11c06d90883838" "crapper fetched from the fork at HEAD"
+assert_contains "$gitlog" "https://github.com/dmytro-rudenko/mutator.git 264dc965fa79b60942018143e7e323b517635a69" "mutator fetched from the fork at HEAD"
 assert_contains "$gitlog" "https://github.com/unclebob/dryer.git 66ff6d21a42c04afcad89c78a80066176d1294b0" "dryer fetched at its pinned SHA"
 assert_contains "$gitlog" "https://github.com/unclebob/crapper.git c757ec79a6c15dc815238bbd9c2f4601eb54d3cc" "crapper fetched at its pinned SHA"
 assert_contains "$gitlog" "https://github.com/unclebob/mutator.git 830ec7e9c39664d753f8699015bc796df67727b9" "mutator fetched at its pinned SHA"
@@ -187,6 +190,65 @@ echo "== usage =="
 out="$(bash "$TOOL" bogus)"
 assert_exit0 $? "unknown subcommand exits 0"
 assert_contains "$out" "usage: ub-tools.sh" "unknown subcommand prints usage"
+
+echo "== codemaster languages =="
+langs="$work/langs"
+mkdir -p "$langs/src/vendor" "$langs/sub"
+git -C "$langs" init -q
+for f in a.ts a.js a.py a.go a.rs A.java A.kt B.KT A.cs a.php a.rb a.c a.cpp AppTest.kt; do
+  echo x >"$langs/src/$f"
+done
+echo x >"$langs/src/vendor/v.rb"
+all7="unchecked: 1 JavaScript files (dryer does not read JavaScript)
+unchecked: 2 Kotlin files (dryer does not read Kotlin)
+unchecked: 1 C# files (dryer does not read C#)
+unchecked: 1 PHP files (dryer does not read PHP)
+unchecked: 1 Ruby files (dryer does not read Ruby)
+unchecked: 1 C files (dryer does not read C)
+unchecked: 1 C++ files (dryer does not read C++)"
+out="$(cd "$langs" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer .)"
+[ "$(grep '^unchecked:' <<<"$out")" = "$all7" ] &&
+  echo "  ok  — dryer reports 7 codemaster languages in order" ||
+  { echo "  FAIL — dryer reports 7 codemaster languages in order"; echo "$out"; fails=$((fails + 1)); }
+[ "$(tail -n 7 <<<"$out")" = "$all7" ] &&
+  echo "  ok  — dryer unchecked lines come last" ||
+  { echo "  FAIL — dryer unchecked lines come last"; fails=$((fails + 1)); }
+for tool in crapper mutator; do
+  var="PASADENA_$(tr '[:lower:]' '[:upper:]' <<<"$tool")"
+  want="$(sed -n '2,7p' <<<"$all7" | sed "s/dryer does not read/$tool does not read/")"
+  extra=(); [ "$tool" = mutator ] && extra=(--scan)
+  out="$(cd "$langs" && env "$var=$fakebin/fake-$tool" bash "$TOOL" "$tool" ${extra[@]+"${extra[@]}"} .)"
+  [ "$(grep '^unchecked:' <<<"$out")" = "$want" ] &&
+    echo "  ok  — $tool reports 6 languages, not JavaScript" ||
+    { echo "  FAIL — $tool reports 6 languages, not JavaScript"; echo "$out"; fails=$((fails + 1)); }
+  assert_contains "$out" "$tool exit: 0" "$tool exit line still printed"
+  [ "$(tail -n 6 <<<"$out")" = "$want" ] &&
+    echo "  ok  — $tool unchecked lines come last" ||
+    { echo "  FAIL — $tool unchecked lines come last"; fails=$((fails + 1)); }
+done
+out="$(cd "$langs/sub" && PASADENA_CRAPPER="$fakebin/fake-crapper" bash "$TOOL" crapper)"
+assert_contains "$out" "unchecked: 2 Kotlin files (crapper does not read Kotlin)" "crapper without paths counts from the project root"
+out="$(cd "$langs" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer src/AppTest.kt)"
+assert_not_contains "$out" "unchecked:" "explicit test file is not counted"
+out="$(cd "$langs" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer src/A.kt)"
+assert_contains "$out" "unchecked: 1 Kotlin files (dryer does not read Kotlin)" "explicit source file is counted"
+out="$(cd "$langs/sub" && PASADENA_MUTATOR="$fakebin/fake-mutator" bash "$TOOL" mutator --scan)"
+assert_contains "$out" "unchecked: 2 Kotlin files (mutator does not read Kotlin)" "mutator without paths counts from the project root"
+exts="$work/exts"
+mkdir -p "$exts/obj" "$exts/venv" "$exts/.venv"
+for f in x.kts x.h x.hpp x.cc x.jsx test_a.rb a_test.c FooIT.kt a.min.js; do echo x >"$exts/$f"; done
+echo x >"$exts/obj/o.cs"; echo x >"$exts/venv/v.php"; echo x >"$exts/.venv/w.php"
+want="unchecked: 1 JavaScript files (dryer does not read JavaScript)
+unchecked: 1 Kotlin files (dryer does not read Kotlin)
+unchecked: 1 C files (dryer does not read C)
+unchecked: 2 C++ files (dryer does not read C++)"
+out="$(cd "$exts" && PASADENA_DRYER="$fakebin/fake-dryer" bash "$TOOL" dryer .)"
+[ "$(grep '^unchecked:' <<<"$out")" = "$want" ] &&
+  echo "  ok  — every extension counted; test names, .min.js, obj, venv, .venv skipped" ||
+  { echo "  FAIL — every extension counted; test names, .min.js, obj, venv, .venv skipped"; echo "$out"; fails=$((fails + 1)); }
+! grep -n "unclebob/" "$TOOL" >/dev/null &&
+  echo "  ok  — wrapper names no unclebob/ source" ||
+  { echo "  FAIL — wrapper names no unclebob/ source"; fails=$((fails + 1)); }
 
 rm -rf "$work"
 
