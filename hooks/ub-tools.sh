@@ -2,8 +2,8 @@
 set -uo pipefail
 
 DRYER_SHA=ad371d460854b937039410d2c3889a4da94a753a
-CRAPPER_SHA=fdd0c01387e4211c74b23c2cdd11c06d90883838
-MUTATOR_SHA=264dc965fa79b60942018143e7e323b517635a69
+CRAPPER_SHA=9b10443eaffa729bc1567e56152bf52d8d01c684
+MUTATOR_SHA=ca5e6f5449a1972715611627ac8180cf03d0686a
 UB_REPO=https://github.com/dmytro-rudenko
 # codemaster languages a pinned tool may not read. A pin bump changes the SHA
 # and the tool's *_READS line in the same commit.
