@@ -455,14 +455,14 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 - `discover.bash_tests(root: Path) -> list[Path]` — шляхи `resolve()`, відсортовані.
 - `languages.bash.functions_in_source(source, path, source_root=None) -> list[Function]`. Кожен `Function` має `language="bash"` і `start_byte`/`end_byte` вузла. `<main>` має `start_byte=0` і `end_byte=len(data)`.
 
-- [ ] **Step 1: failing unit tests** у `tests/test_bash.py`.
+- [x] **Step 1: failing unit tests** у `tests/test_bash.py`.
   - Вкладена функція `outer() { inner() { if :; then :; fi; }; }`: `outer` має складність 1, `inner` — 2.
   - `function g { :; }` дає ім'я `g`.
   - `while`, `until`, `for`, `for ((…))`, `?:` і `[ a -o b ]` кожен додає 1.
   - `bash_tests` знаходить `tests/a.test.sh`, але не `.git/x.test.sh` і не `node_modules/y.test.sh`.
   - До `_SOURCES` у `tests/test_languages.py` тест не додається, бо цей файл не в `**Writes:**`. Подібний рядок перевіряється в `tests/test_bash.py`.
-- [ ] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash.py tests/test_bash_acceptance.py`. Падіння `ImportError`/`None`.
-- [ ] **Step 3: implement.**
+- [x] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_bash.py tests/test_bash_acceptance.py`. Падіння `ImportError`/`None`.
+- [x] **Step 3: implement.**
   - `discover.py`:
     - `EXTENSIONS` отримує `".sh": "bash"` і `".bash": "bash"`.
     - Додати функцію:
@@ -499,7 +499,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
       - `start_line=1`, `end_line=max(1, data.count(b"\n") if data.endswith(b"\n") else data.count(b"\n") + 1)`;
       - `holes=tuple((start_line(n), end_line(n)) for n in root.named_children if n.type == "function_definition")`.
   - `languages/__init__.py`: `from crapper.languages.bash import functions_in_source as bash_functions` і `"bash": bash_functions` у `_READERS`.
-- [ ] **Step 4: run, watch pass.** Та сама команда: нові тести passed. Повний `pytest -q` — `2 failed` (uml), решта passed.
+- [x] **Step 4: run, watch pass.** Та сама команда: нові тести passed. Повний `pytest -q` — `2 failed` (uml), решта passed.
 
 ---
 
@@ -519,19 +519,19 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 **Interfaces — Produces:** `parse_cobertura(text: str) -> dict[str, FileCoverage]` і `merge_record(target: FileCoverage, incoming: FileCoverage) -> None`.
 
-- [ ] **Step 1: failing tests** у `tests/test_cobertura.py`:
+- [x] **Step 1: failing tests** у `tests/test_cobertura.py`:
   - перенести тести з pr6 `test_csharp_coverage.py`, що стосуються самого парсера (`parse_cobertura`/`merge_record`), без C#-специфічних (`load_bundle`, dotnet);
   - kcov-файл з `<!DOCTYPE coverage SYSTEM "…">` парситься;
   - `<!ENTITY` відкидається з `ValueError`;
   - `<source>/abs/dir/</source>` + `filename="a.sh"` дає ключ `/abs/dir/a.sh`.
-- [ ] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_cobertura.py`: `ModuleNotFoundError: crapper.cobertura`.
-- [ ] **Step 3: implement.**
+- [x] **Step 2: run, watch fail.** `PYTHONPATH=src:$LIB python3 -m pytest -q -p no:cacheprovider tests/test_cobertura.py`: `ModuleNotFoundError: crapper.cobertura`.
+- [x] **Step 3: implement.**
   - Скопіювати `pr6:src/crapper/cobertura.py` у `src/crapper/cobertura.py`.
   - Заміна перевірки декларацій:
     - `<!DOCTYPE` прибирається через `from crapper.coverage import _DOCTYPE`, `text = _DOCTYPE.sub("", text)`;
     - далі `if re.search(r"<!\s*ENTITY\b", text, re.IGNORECASE): raise ValueError("Cobertura XML entities are not supported")`.
   - Решта коду як у pr6.
-- [ ] **Step 4: run, watch pass.** `tests/test_cobertura.py` passed.
+- [x] **Step 4: run, watch pass.** `tests/test_cobertura.py` passed.
 
 ---
 
@@ -689,8 +689,8 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 Тест-файл уже написав Task 0, тому це implementer alone.
 
-- [ ] **Step 1: run, watch fail.** `bash hooks/ub-tools.test.sh`: «no cmake, kcov skipped» та інші з блоку `== bash and kcov ==` падають.
-- [ ] **Step 2: implement** у `hooks/ub-tools.sh`.
+- [x] **Step 1: run, watch fail.** `bash hooks/ub-tools.test.sh`: «no cmake, kcov skipped» та інші з блоку `== bash and kcov ==` падають.
+- [x] **Step 2: implement** у `hooks/ub-tools.sh`.
   - Після `MUTATOR_READS=…` додати:
 
     ```bash
@@ -740,7 +740,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
   - `cmd_crapper` і `cmd_mutator`:
     - перед запуском `resolve_kcov`;
     - виклик інструмента як `env ${KCOV_ENV[@]+"${KCOV_ENV[@]}"} "${RUN[@]}" …`, решта аргументів без змін.
-- [ ] **Step 3: run, watch pass.** `bash hooks/ub-tools.test.sh`: падіння лишається тільки в `.gitignore`-перевірках, поки не завершено Task 6. Після хвилі — `All checks passed.`
+- [x] **Step 3: run, watch pass.** `bash hooks/ub-tools.test.sh`: падіння лишається тільки в `.gitignore`-перевірках, поки не завершено Task 6. Після хвилі — `All checks passed.`
 
 ---
 
@@ -765,8 +765,8 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
 
 Тести вже написав Task 0, тому це implementer alone. Три перевірки версії `0.32.0` у `skills/skills.test.sh` (`:299`, `:421` і цикл маніфестів біля `:442`) — це наявні тести, які мусять перейти на `0.33.0` разом із маніфестами.
 
-- [ ] **Step 1: run, watch fail.** `bash skills/skills.test.sh`: «no kcov», «not on 0.33.0».
-- [ ] **Step 2: implement.**
+- [x] **Step 1: run, watch fail.** `bash skills/skills.test.sh`: «no kcov», «not on 0.33.0».
+- [x] **Step 2: implement.**
   - `.gitignore`: рядки `target/`, `.metrics/`, `coverage/`, кожен окремо (`grep -qxF`).
   - `README.md` (абзац `:140`): речення
     `crapper and mutator also read Bash (.sh, .bash), including code outside functions as <main>; Bash coverage comes from kcov, which ub-tools.sh install builds from source when cmake, c++ and make are present (on macOS, brew install kcov also works). PASADENA_KCOV points at your own kcov.`
@@ -785,7 +785,7 @@ Constraint check: 12 constraints, end state covered by Task 0: `test_bash_projec
     ```
 
   - Версія `0.32.0` → `0.33.0` у двох маніфестах і в трьох наявних перевірках `skills/skills.test.sh` — `:299`, `:421` і цикл маніфестів біля `:442` (`"version": "0.32.0"` + текст fail-повідомлення).
-- [ ] **Step 3: run, watch pass.** `bash skills/skills.test.sh` → `All checks passed.`
+- [x] **Step 3: run, watch pass.** `bash skills/skills.test.sh` → `All checks passed.`
 
 ---
 
