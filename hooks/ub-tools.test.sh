@@ -288,6 +288,8 @@ done
 out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)"
 assert_contains "$out" "installed: kcov in $work/k2/pasadena/ub-tools/kcov/bin" "kcov built and installed"
 assert_contains "$(cat "$work/git.log")" "https://github.com/SimonKagstrom/kcov.git a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov fetched at its pinned SHA"
+assert_contains "$(cat "$work/git.log")" "https://github.com/SimonKagstrom/kcov.git refs/tags/v43:refs/tags/v43" "kcov tag fetched so its build can name its version"
+assert_contains "$(cat "$work/git.log")" "checkout -q a39874f938ce13f7a65f253120d1ec946b349ffe" "kcov checked out at the pinned SHA"
 assert_contains "$("$work/k2/pasadena/ub-tools/kcov/bin/kcov" --version)" "kcov v43" "installed kcov runs"
 : >"$work/cmake.log"
 out="$(PATH="$inst:$kbin:$minbin" XDG_DATA_HOME="$work/k2" bash "$TOOL" install)"

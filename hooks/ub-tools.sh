@@ -13,6 +13,8 @@ CRAPPER_READS="JavaScript"
 # mutator finds files via crapper but has own per-language code; pin bumps check it.
 MUTATOR_READS="$CRAPPER_READS"
 KCOV_SHA=a39874f938ce13f7a65f253120d1ec946b349ffe
+# kcov names its build version with git describe, so the tag is fetched too.
+KCOV_TAG=v43
 KCOV_REPO=https://github.com/SimonKagstrom/kcov.git
 KCOV_ENV=()
 UB_HOME="${XDG_DATA_HOME:-${HOME:-}/.local/share}/pasadena/ub-tools"
@@ -206,7 +208,8 @@ install_kcov() {
   { rm -rf "$src" && mkdir -p "$src" &&
     git -C "$src" init -q &&
     git -C "$src" fetch -q --depth 1 "$KCOV_REPO" "$KCOV_SHA" &&
-    git -C "$src" checkout -q FETCH_HEAD &&
+    git -C "$src" fetch -q --depth 1 "$KCOV_REPO" "refs/tags/$KCOV_TAG:refs/tags/$KCOV_TAG" &&
+    git -C "$src" checkout -q "$KCOV_SHA" &&
     cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release &&
     make -C "$src/build" -j2 &&
     cp "$src/build/src/kcov" "$dir/bin/kcov" &&
