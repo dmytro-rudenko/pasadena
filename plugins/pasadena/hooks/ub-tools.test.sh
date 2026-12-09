@@ -168,7 +168,7 @@ out="$(PATH="$inst:/usr/bin:/bin" XDG_DATA_HOME="$work/inst" bash "$TOOL" instal
 assert_exit0 $? "install exits 0"
 gitlog="$(cat "$work/git.log")"
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/dryer.git ad371d460854b937039410d2c3889a4da94a753a" "dryer fetched from the fork at HEAD"
-assert_contains "$gitlog" "https://github.com/dmytro-rudenko/crapper.git 17287cf15a9baa399e498101509f763d6e615995" "crapper fetched from the fork at HEAD"
+assert_contains "$gitlog" "https://github.com/dmytro-rudenko/crapper.git 3d218ac3f6bea8f66eeb94c28888044f0df26d56" "crapper fetched from the fork at HEAD"
 assert_contains "$gitlog" "https://github.com/dmytro-rudenko/mutator.git b9cca1c38d2e614224908d711839d8319a5d486d" "mutator fetched from the fork at HEAD"
 assert_contains "$gitlog" "checkout -q FETCH_HEAD" "pinned commit checked out"
 assert_contains "$gitlog" "fetch -q --depth 1 https://github.com/dmytro-rudenko/dryer.git" "tools fetched shallow"

@@ -2,7 +2,7 @@
 set -uo pipefail
 
 DRYER_SHA=ad371d460854b937039410d2c3889a4da94a753a
-CRAPPER_SHA=17287cf15a9baa399e498101509f763d6e615995
+CRAPPER_SHA=3d218ac3f6bea8f66eeb94c28888044f0df26d56
 MUTATOR_SHA=b9cca1c38d2e614224908d711839d8319a5d486d
 UB_REPO=https://github.com/dmytro-rudenko
 # codemaster languages a pinned tool may not read. A pin bump changes the SHA
