@@ -1,6 +1,6 @@
 {
   "name": "pasadena",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "description": "Installs the Pasadena hooks, commands and skills for Claude Code, Codex, Gemini CLI, OpenCode and Cursor",
   "license": "MIT",
   "repository": {
