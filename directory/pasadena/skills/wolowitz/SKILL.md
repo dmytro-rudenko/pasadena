@@ -1,8 +1,6 @@
 ---
 name: wolowitz
 description: Use when the user asks to implement an approved plan, run the plan, execute planned tasks, or continue a build. Runs independent tasks in parallel waves, verifies and commits each one, and comments progress on the PR
-model: opus
-effort: medium
 allowed-tools:
   - Read
   - Grep
@@ -42,17 +40,16 @@ save cost:
 
 | Dispatch | `model` | `effort` |
 |---|---|---|
-| Task agent, `routine` | `sonnet` | `xhigh` |
-| Task agent: `complex`, round 3, Finish | `opus` | `high` |
-| Test writer alone: Task 0, covering existing code | `opus` | `high` |
-| Implementer alone, `routine` | `sonnet` | `xhigh` |
+| Task agent, `routine` | `opus` | `low` |
+| Task agent, `complex` | `opus` | `medium` |
+| Task agent or test writer: round 3, Finish | `opus` | `high` |
+| Test writer alone: Task 0, covering existing code | `opus` | `medium` |
+| Implementer alone, `routine` | `opus` | `low` |
 | Implementer alone, `complex` | `opus` | `medium` |
-| Wave 0 review and grouped wave review | `sonnet` | `high` |
-| Whole-branch review | `sonnet` | `xhigh` |
+| Wave 0 review and grouped wave review | `opus` | `low` |
+| Whole-branch review | `opus` | `medium` |
 
-The `opus`/`high` rows equal `amy`'s frontmatter, so they hold whichever of
-the two wins inside the subagent; a `routine` task agent may run its red on
-`amy`'s. `haiku` is never used.
+`haiku` is never used.
 
 ## Without subagents
 
@@ -185,11 +182,11 @@ Wave 0 there is no grouped review.
 Before the first grouped review, read `references/grouped-review.md` in this
 skill's directory, and read it again after a compaction.
 
-One reviewer on `sonnet` at `effort: "high"` examines the diff with
-`reviewer-prompt.md`. Before it goes out, run `git add -N` on the new files
-in the reviewed tasks' `**Writes:**` sets and hand it `git diff <base>` —
-`BASE` for Wave 0, `GROUP_BASE` for a group — so uncommitted work is in the
-diff. A complete report contains both verdicts: spec compliance and quality.
+One reviewer on `opus` at `effort: "low"` examines the diff with
+`reviewer-prompt.md`. Before it goes out, run `git add -N` on the new files in
+the reviewed tasks' `**Writes:**` sets and hand it `git diff <base>` — `BASE`
+for Wave 0, `GROUP_BASE` for a group — so uncommitted work is in the diff. A
+complete report contains both verdicts: spec compliance and quality.
 
 The controller's verification result remains authoritative; the reviewer
 focuses on the diff and skips duplicate test execution.
@@ -209,7 +206,7 @@ one-line ruling in the wave's PR comment.
 
 After each round, run the verification, then send the reviewer the fix diff
 through `SendMessage` — `git diff HEAD` after `git add -N` on the fix's new
-files; when it is not reachable, a fresh one on `sonnet` at `effort: "high"`
+files; when it is not reachable, a fresh one on `opus` at `effort: "low"`
 reviews that diff. Its new findings are the next round. A grouped review's fix
 loop follows `references/grouped-review.md`.
 
@@ -292,8 +289,8 @@ When the last wave is closed:
    **Make it right** first, per `references/make-it-right.md`.
    **Reviews at once.** In one message, dispatch the **whole-branch
    review** with `reviewer-prompt.md`, filled as below, over
-   `git merge-base origin/<trunk> HEAD..HEAD` on `sonnet` at
-   `effort: "xhigh"` in the background.
+   `git merge-base origin/<trunk> HEAD..HEAD` on `opus` at
+   `effort: "medium"` in the background.
    Then, while the review runs, invoke the `security-review` skill with the
    Skill tool on the branch diff; when the skill is unavailable, say so once
    and note the skip in the PR comment.

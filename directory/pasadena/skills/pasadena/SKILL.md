@@ -1,8 +1,6 @@
 ---
 name: pasadena
 description: Use when the user asks to start, resume, plan, or run a Pasadena spec-driven development workflow. Inspects the task journal and routes to the next workflow skill.
-model: sonnet
-effort: medium
 argument-hint: "[what you want to build]"
 allowed-tools:
   - Read

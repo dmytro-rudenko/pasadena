@@ -1,8 +1,6 @@
 ---
 name: leonard
 description: Use when the user asks to plan the implementation, write an implementation plan, break an agreed spec into tasks, or identify parallel work. Runs native plan mode, declares file sets, and computes parallel waves
-model: opus
-effort: high
 allowed-tools:
   - EnterPlanMode
   - ExitPlanMode
@@ -256,7 +254,7 @@ In `explore`, none of this applies and no `Codex budget:` line is written.
 - the repository has no example to model its test on.
 
 Otherwise write `routine`. When in doubt, write `complex`. Task 0 carries no
-`**Complexity:**` line: it always runs on Opus at high effort.
+`**Complexity:**` line: it always runs on Opus at medium effort.
 
 `**Interfaces:**` exists because an implementer sees only their own task. It is
 how they learn the names and signatures their neighbours produce.
