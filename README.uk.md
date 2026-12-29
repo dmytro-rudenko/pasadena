@@ -145,25 +145,34 @@ git commit -m "chore(journal): close <task>"
 
 ## Моделі
 
-Кожен skill задає `model` і `effort` у своєму frontmatter. Override діє до вашого наступного повідомлення, після чого сесія повертається на вашу модель; коли за один хід викликано кілька skills, діє останній.
+В основній сесії mod (`hooks/route.ts`) задає модель і effort активного skill Pasadena, байдуже, чи ви набрали його самі, чи його викликав Claude. Маршрут діє до вашого наступного повідомлення; надіслане під час роботи Claude враховується з наступного ходу. Перемагає останній skill, але `raj` і `journal` ніколи не замінюють уже активний.
 
 | Skill | Модель | Effort |
 |---|---|---|
-| `amy`, `sheldon`, `leonard`, `leslie` | `opus` | `high` |
-| `wolowitz`, `penny` | `opus` | `medium` |
-| `bernie`, `stuart` | `sonnet` | `xhigh` |
-| `pasadena`, `raj`, `journal` | `sonnet` | `medium` |
+| `sheldon`, `leonard`, `leslie`, `amy` | `opus` | `medium` |
+| `pasadena`, `raj`, `journal`, `wolowitz`, `penny`, `bernie`, `stuart` | `opus` | `low` |
 
-`wolowitz` також задає `model` і `effort` у кожному dispatch. Claude-задача йде до одного task agent-а: він викликає `amy`, пише тести й зупиняється на red, а після того як контролер перевірив і заморозив їх, пише код у тому самому контексті й проходить mutation-перевірку. Задача, що пише тільки тести або тільки код, іде до test writer-а чи implementer-а окремо, а хвиля з однієї задачі виконується в основній сесії. `leonard` позначає кожну задачу в плані як `routine` або `complex`.
+`wolowitz` задає `model` і `effort` у кожному dispatch. Claude-задача йде до одного task agent-а: він викликає `amy`, пише тести й зупиняється на red, а після того як контролер перевірив і заморозив їх, пише код у тому самому контексті й проходить mutation-перевірку. Задача, що пише тільки тести або тільки код, іде до test writer-а чи implementer-а окремо, а хвиля з однієї задачі виконується в основній сесії. `leonard` позначає кожну задачу в плані як `routine` або `complex`.
 
 | Dispatch | Модель | Effort |
 |---|---|---|
-| Task agent, `routine`-задача | `sonnet` | `xhigh` |
-| Task agent, `complex`-задача, раунд 3, фінальний fix | `opus` | `high` |
-| Test writer окремо (acceptance-тести, покриття наявного коду) | `opus` | `high` |
-| Implementer окремо, `routine` / `complex`-задача | `sonnet` / `opus` | `xhigh` / `medium` |
-| Ревʼю Wave 0 і груп хвиль | `sonnet` | `high` |
-| Ревʼю всієї гілки, fallback `Explore` | `sonnet` | `xhigh` |
+| Task agent, `routine`-задача | `opus` | `low` |
+| Task agent, `complex`-задача | `opus` | `medium` |
+| Раунд 3, фінальний fix | `opus` | `high` |
+| Test writer окремо (acceptance-тести, покриття наявного коду) | `opus` | `medium` |
+| Implementer окремо, `routine` / `complex`-задача | `opus` | `low` / `medium` |
+| Ревʼю Wave 0 і груп хвиль, builder check | `opus` | `low` |
+| Ревʼю всієї гілки | `opus` | `medium` |
+| Fallback `Explore` | `sonnet` | `low` |
+
+Дві команди вимикають це окремо, для всіх проєктів одразу:
+
+- `/pasadena:model auto|inherit`: з `inherit` лишається модель вашої сесії.
+- `/pasadena:effort auto|inherit`: з `inherit` лишається effort вашої сесії.
+
+Без аргументу кожна показує поточний режим. Типовий режим `auto`, тож skills Pasadena працюють на Opus, доки ви не виберете `inherit`. Сесія, що вже на будь-якій версії Opus, її зберігає. `CLAUDE_CODE_EFFORT_LEVEL` в основній сесії сильніший за `auto`.
+
+Матрицю підібрано під Opus 5.6: саме його означає `opus` від Claude Code 2.1.354. Для mods потрібна версія 2.1.287. Де mods вимкнено (`disableAllHooks`, політика організації, інші платформи), основна сесія працює на своїх моделі й effort. Інший mod, що переписує effort у кожному запиті, може перебити цей.
 
 Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нього не залежить: його типові моменти вже закривають затвердження плану, `leslie` і ревʼю всієї гілки. Субагенти його успадковують, тому Opus-субагент з Opus-advisor двічі платить за ту саму перевірку.
 
@@ -182,7 +191,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 | `green … complex` | implementer `complex`-задачі | `xhigh` |
 
 - **explore** — `leonard`, `leslie`, `sheldon` і `wolowitz` віддають Codex об'ємні read-only пошуки й отримують факти з `file:line`.
-- **review** — `wolowitz` запускає одне Codex-ревʼю всієї гілки у фіналі, поруч із ревʼюером `sonnet`; зараховуються лише знахідки, які підтвердив Claude.
+- **review** — `wolowitz` запускає одне Codex-ревʼю всієї гілки у фіналі, поруч із ревʼюером `opus`; зараховуються лише знахідки, які підтвердив Claude.
 - **implement** — задачі плану з `**Executor:** codex` Codex пише у два виклики: спершу тести, потім код, а Claude між ними сам запускає тести.
 
 ### Режими
@@ -191,7 +200,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 
 | Режим | Читання | Реалізація | Фінальне ревʼю |
 |---|---|---|---|
-| `explore` (типовий) | Codex | Codex лише для задач з `**Executor:** codex` | Claude `sonnet` + Codex |
+| `explore` (типовий) | Codex | Codex лише для задач з `**Executor:** codex` | Claude `opus` + Codex |
 | `full` | Codex | Codex для кожної задачі, крім Task 0, і для bounded-правок, у межах лімітів | лише Claude |
 | `auto` | — | обирає `sheldon`: spike → `explore`, bounded → `full`, architectural з concurrency, збереженим станом, security чи спільним інтерфейсом → `explore`, інші architectural → питає | — |
 
@@ -206,7 +215,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 | `PASADENA_CODEX_CMD_IDLE` | `600` | той самий ліміт, поки Codex виконує команду |
 | `PASADENA_CODEX_MODEL` | — | передається в Codex як `-m` |
 | `PASADENA_CODEX_MODEL_COMPLEX` | `PASADENA_CODEX_MODEL` | модель для `red` і `complex` `green`, аналог `opus` |
-| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | модель для `routine` `green`, аналог `sonnet` |
+| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | модель для `routine` `green`, аналог `opus` на `low` |
 | `PASADENA_CODEX_LOG` | `pasadena/codex.log` у каталозі стану | куди пишеться лог сесії |
 
 Codex витрачає ліміти вашого ChatGPT-плану. Коли вони закінчуються, `hooks/codex.sh` завершується з кодом `75`, skills один раз про це кажуть, і делегування вимикається на шість годин або доки ви не видалите `pasadena/codex-exhausted` у `${XDG_STATE_HOME:-~/.local/state}`.
@@ -222,7 +231,11 @@ bash plugins/pasadena/hooks/reuse.test.sh
 bash plugins/pasadena/hooks/codex.test.sh
 bash plugins/pasadena/hooks/ub-tools.test.sh
 bash plugins/pasadena/hooks/sync.test.sh
+bash plugins/pasadena/hooks/mode.test.sh
+claude plugin test plugins/pasadena
 ```
+
+`bash plugins/pasadena/hooks/route.e2e.sh` перевіряє модель і effort на реальних запитах; це три платні виклики `claude -p`.
 
 Перша перевіряє frontmatter скілів, рядки в README, атрибуцію сторонніх джерел і версії маніфестів. Друга створює тимчасові Git-репозиторії та покриває визначення гілки, контекст продовження, коміти, паузи й формат журналу. Третя перевіряє автентифікацію сервера, захист від обходу каталогу, події, опитування та зупинку. Четверта перевіряє промпти про баги й фічі, випадки мовчання та реєстрацію хука. Перевірки reuse запускають `hooks/reuse.sh` з фейковим `te` і покривають правило, підказку, карту й фільтр субагентів, таймаут, випадки мовчання та реєстрацію хука. Перевірки Codex запускають `hooks/codex.sh` з фейковим `codex` і покривають доступність, прапорці кожної підкоманди, лог сесії, зупинку за простоєм і маркер вичерпаного ліміту. Перевірки ub-tools запускають `hooks/ub-tools.sh` з фейковими інструментами й покривають пороги, абсолютні шляхи, тимчасовий корінь, кількість неперевірених файлів для кожної мови codemaster, попередження про gitignore, команду тестів, випадки недоступності та встановлення зафіксованих комітів. Перевірки sync створюють bare-remote з linked worktree і покривають fast-forward до trunk і до upstream, брудне дерево й розбіжність, вибір trunk, випадки мовчання та реєстрацію хука.
 

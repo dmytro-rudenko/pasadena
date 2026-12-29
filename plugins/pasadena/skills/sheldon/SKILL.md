@@ -1,8 +1,6 @@
 ---
 name: sheldon
 description: Use when the user asks to write a specification, design a feature, define project scope, add functionality, or change behavior. Classifies the work, explores intent through questions, and produces an agreed specification before implementation begins
-model: opus
-effort: high
 allowed-tools:
   - Read
   - Grep
@@ -29,6 +27,7 @@ allowed-tools:
   - Bash(rg *)
   - Bash(wc *)
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/codex.sh *)
+  - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/mode.sh get *)
 disallowed-tools:
   - NotebookEdit
 ---
@@ -339,7 +338,9 @@ fixes immediately:
 
 Architectural path only. After the self-review, dispatch a fresh subagent with
 `builder-check-prompt.md` from this skill's directory. Without a subagent tool,
-read the spec as that builder yourself. Sort what comes back into three piles:
+read the spec as that builder yourself. Omit `model` or `effort` when
+`mode.sh get <name>` beside `journal.sh` prints `inherit`. Sort what comes back
+into three piles:
 
 - **Answered already** by the conversation or the repository: put the answer in
   the spec.
@@ -347,9 +348,6 @@ read the spec as that builder yourself. Sort what comes back into three piles:
   built. Settle it and mark it in the spec as your call.
 - **Theirs:** only the user can answer it, and the answer changes what gets
   built. Ask these in one message, most important first, then update the spec.
-  This is the one exception to one question per message.
-
-This is the only round of questions the check produces.
 
 ## Open the PR
 

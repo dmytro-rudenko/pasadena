@@ -1,8 +1,6 @@
 ---
 name: amy
 description: Use when the user asks to run a failing test first, write the failing test first, use TDD, implement a feature, fix a bug, or cover existing code with tests. Writes the task's acceptance tests first and watches them fail, then takes each step through its own failing test and the minimum that passes
-model: opus
-effort: high
 ---
 
 # Test-driven development
@@ -70,7 +68,9 @@ section does not apply.
    After round 2, or when any `codex.sh` call exits non-zero, finish the change
    yourself through this skill; on exit `75` tell the user once that Codex is
    off and Claude usage is no longer being saved.
-4. **Review.** After Gate green, dispatch a `sonnet` reviewer with
+4. **Review.** Run `mode.sh get model` and `mode.sh get effort` beside
+   `journal.sh`; on `inherit`, leave that parameter out below. After Gate
+   green, dispatch a reviewer on `opus` at `effort: "low"` with
    `skills/wolowitz/reviewer-prompt.md`: the commit before the change as
    `BASE`, the approved design in place of the plan and the spec, `-` for task
    numbers and waves. Fix its findings yourself through this skill. Without

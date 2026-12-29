@@ -221,44 +221,57 @@ for readme in README.md README.uk.md; do
 done
 [ "$fails" -eq "$before" ] && ok "issue command documented"
 
-echo "Frontmatter models"
+echo "Model modes"
 before=$fails
-for file in "$SKILLS"/*/SKILL.md; do
-  name="$(basename "$(dirname "$file")")"
-  fm="$(awk 'NR > 1 && /^---$/ { exit } NR > 1' "$file")"
-  if ! grep -qxE 'model: (opus|sonnet)' <<<"$fm" || ! grep -qxE 'effort: (low|medium|high|xhigh|max)' <<<"$fm"; then
-    fail "$name: frontmatter needs model: opus|sonnet and effort: low|medium|high|xhigh|max"
-  fi
+for file in "$SKILLS"/*/SKILL.md "$ROOT"/directory/pasadena/skills/*/SKILL.md; do
+  ! awk 'NR > 1 && /^---$/ { exit } NR > 1' "$file" | grep -qE '^(model|effort):' ||
+    fail "$file: model or effort in frontmatter, the mod sets them"
 done
-while read -r name model effort; do
-  [ "$(sed -n '4,5p' "$SKILLS/$name/SKILL.md")" = "$(printf 'model: %s\neffort: %s' "$model" "$effort")" ] ||
-    fail "$name: lines 4-5 are not model: $model, effort: $effort"
-done <<'EOF'
-amy opus high
-sheldon opus high
-leonard opus high
-leslie opus high
-wolowitz opus medium
-penny opus medium
-bernie sonnet xhigh
-stuart sonnet xhigh
-pasadena sonnet medium
-raj sonnet medium
-journal sonnet medium
-EOF
-[ "$fails" -eq "$before" ] && ok "frontmatter models checked"
+for name in model effort; do
+  command="$ROOT/plugins/pasadena/.claude/commands/$name.md"
+  grep -qF "hooks/mode.sh set $name" "$command" 2>/dev/null || fail "commands/$name.md: does not set the mode"
+  for readme in README.md README.uk.md; do
+    grep -qF "/pasadena:$name auto|inherit" "$ROOT/$readme" || fail "$readme: no /pasadena:$name"
+  done
+done
+jq -e '.modules == ["./route.ts"]' "$ROOT/plugins/pasadena/hooks/claude-hooks.json" >/dev/null ||
+  fail "claude-hooks.json: route.ts is not a module"
+for skill in wolowitz amy; do require "$skill" '`mode.sh get model` and `mode.sh get effort`'; done
+require sheldon '`mode.sh get <name>`'
+while IFS= read -r file; do
+  stale="$(tr '\n' ' ' <"$file" | tr -s ' ' |
+    grep -oE 'on `sonnet` at `effort|`sonnet` (reviewer|dispatch|verdict|finding)|`sonnet` \| `x?high`|`opus`/`high` rows|Opus at high effort')"
+  [ -z "$stale" ] || fail "$file: stale model text: $(tr '\n' ';' <<<"$stale")"
+done < <(find "$SKILLS" "$ROOT/directory/pasadena/skills" -name '*.md')
+for readme in README.md README.uk.md; do
+  [ "$(grep -c '`sonnet`' "$ROOT/$readme")" -eq 1 ] || fail "$readme: only the Explore row may name sonnet"
+done
+for file in "$SKILLS"/wolowitz/SKILL.md "$ROOT"/directory/pasadena/skills/wolowitz/SKILL.md {"$SKILLS","$ROOT/directory/pasadena/skills"}/wolowitz/references/grouped-review.md; do
+  ! grep -qE 'effort: "' "$file" || fail "$file: a dispatch repeats the level instead of naming Models"
+done
+require wolowitz 'Before any dispatch run'
+grep -qF '.e2e.sh' "$ROOT/packages/cli/scripts/copy-assets.mjs" || fail "copy-assets.mjs: ships the billed live check"
+lean_wolowitz="$ROOT/directory/pasadena/skills/wolowitz/SKILL.md"
+while IFS= read -r row; do
+  grep -qxF -- "$row" "$lean_wolowitz" || fail "lean wolowitz: missing \"$row\""
+done < <(grep -E '^\| .* \| `opus` \| `(low|medium|high)` \|$' "$SKILLS/wolowitz/SKILL.md")
+[ -z "$(git -C "$ROOT" ls-files .pasadena)" ] || fail ".pasadena is tracked in a public repository"
+[ "$fails" -eq "$before" ] && ok "model modes checked"
 
 echo "Model routing"
 before=$fails
 require leonard '**Complexity:** routine | complex'
 require leonard '- the task is `**Complexity:** routine`;'
 require leonard 'When in doubt, write `complex`.'
-require wolowitz '| Task agent, `routine` | `sonnet` | `xhigh` |'
-require wolowitz '| Task agent: `complex`, round 3, Finish | `opus` | `high` |'
-require wolowitz '| Test writer alone: Task 0, covering existing code | `opus` | `high` |'
-require wolowitz '| Implementer alone, `routine` | `sonnet` | `xhigh` |'
+require wolowitz '| Task agent, `routine` | `opus` | `low` |'
+require wolowitz '| Task agent, `complex` | `opus` | `medium` |'
+require wolowitz '| Task agent or test writer: round 3, Finish | `opus` | `high` |'
+require wolowitz '| Test writer alone: Task 0, covering existing code | `opus` | `medium` |'
+require wolowitz '| Implementer alone, `routine` | `opus` | `low` |'
 require wolowitz '| Implementer alone, `complex` | `opus` | `medium` |'
-require wolowitz '| `Explore`, when `codex.sh available` exits non-zero | `sonnet` | `xhigh` |'
+require wolowitz '| Wave 0 review and grouped wave review | `opus` | `low` |'
+require wolowitz '| Whole-branch review | `opus` | `medium` |'
+require wolowitz '| `Explore`, when `codex.sh available` exits non-zero | `sonnet` | `low` |'
 require wolowitz '## Task agent'
 require wolowitz 'test-writer-prompt.md'
 require wolowitz 'references/two-dispatch.md'
@@ -289,24 +302,24 @@ require_ref two-dispatch.md 'Gate green'
 require_ref two-dispatch.md 'test-writer-prompt.md'
 [ ! -e "$SKILLS/wolowitz/references/complex-tasks.md" ] || fail "references/complex-tasks.md: still present"
 for readme in README.md README.uk.md; do
-  grep -qF '| `wolowitz`, `penny` | `opus` | `medium` |' "$ROOT/$readme" || fail "$readme: no skill model table"
+  grep -qF '| `sheldon`, `leonard`, `leslie`, `amy` | `opus` | `medium` |' "$ROOT/$readme" || fail "$readme: no skill model table"
   grep -qF -- '--advisor' "$ROOT/$readme" || fail "$readme: no advisor note"
 done
-grep -qF '| Task agent, `complex` task, round 3, final fix | `opus` | `high` |' "$ROOT/README.md" || fail "README.md: no task agent row"
-grep -qF '| Task agent, `complex`-задача, раунд 3, фінальний fix | `opus` | `high` |' "$ROOT/README.uk.md" || fail "README.uk.md: no task agent row"
+grep -qF '| Task agent, `complex` task | `opus` | `medium` |' "$ROOT/README.md" || fail "README.md: no task agent row"
+grep -qF '| Task agent, `complex`-задача | `opus` | `medium` |' "$ROOT/README.uk.md" || fail "README.uk.md: no task agent row"
 ! grep -qF 'stays on your own settings' "$ROOT/README.md" || fail "README.md: the main session still stays on the user's settings"
 ! grep -qF 'лишається на ваших налаштуваннях' "$ROOT/README.uk.md" || fail "README.uk.md: the main session still stays on the user's settings"
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.34.1"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.1"
+  grep -qF '"version": "0.35.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.35.0"
 done
+grep -qF '2026-12-29-model-effort-modes.md' "$ROOT/docs/sdd/specs/2026-11-02-skill-frontmatter-models.md" ||
+  fail "docs/sdd/specs/2026-11-02-skill-frontmatter-models.md: no link to the spec that supersedes it"
 grep -qF '2026-11-02-skill-frontmatter-models.md' "$ROOT/docs/sdd/specs/2026-11-01-skill-model-routing.md" ||
   fail "docs/sdd/specs/2026-11-01-skill-model-routing.md: no link to the spec that supersedes it"
 [ "$fails" -eq "$before" ] && ok "model routing checked"
 
 echo "Grouped review"
 before=$fails
-require wolowitz '| Wave 0 review and grouped wave review | `sonnet` | `high` |'
-require wolowitz '| Whole-branch review | `sonnet` | `xhigh` |'
 ! grep -qF '| Wave reviewer and whole-branch review |' "$SKILLS/wolowitz/SKILL.md" || fail "wolowitz: one review row still covers waves and the whole branch"
 flat() { cat -- "$1" 2>/dev/null | tr '\n' ' ' | tr -s ' '; }
 require_flat() {
@@ -333,10 +346,10 @@ grep -qF 'Review waves `<a>`–`<b>`' "$reviewer" || fail "reviewer-prompt.md: d
 grep -qF '**The diff:** `git diff <BASE>` —' "$reviewer" || fail "reviewer-prompt.md: the diff misses the working tree"
 grep -qF 'reviews every third wave' "$ROOT/README.md" || fail "README.md: wolowitz row does not name the review schedule"
 grep -qF 'кожну третю хвилю' "$ROOT/README.uk.md" || fail "README.uk.md: wolowitz row does not name the review schedule"
-grep -qF '| Wave 0 and grouped wave reviews | `sonnet` | `high` |' "$ROOT/README.md" || fail "README.md: no grouped review row"
-grep -qF '| Whole-branch review, `Explore` fallback | `sonnet` | `xhigh` |' "$ROOT/README.md" || fail "README.md: no whole-branch review row"
-grep -qF '| Ревʼю Wave 0 і груп хвиль | `sonnet` | `high` |' "$ROOT/README.uk.md" || fail "README.uk.md: no grouped review row"
-grep -qF '| Ревʼю всієї гілки, fallback `Explore` | `sonnet` | `xhigh` |' "$ROOT/README.uk.md" || fail "README.uk.md: no whole-branch review row"
+grep -qF '| Wave 0 and grouped wave reviews, builder check | `opus` | `low` |' "$ROOT/README.md" || fail "README.md: no grouped review row"
+grep -qF '| Whole-branch review | `opus` | `medium` |' "$ROOT/README.md" || fail "README.md: no whole-branch review row"
+grep -qF '| Ревʼю Wave 0 і груп хвиль, builder check | `opus` | `low` |' "$ROOT/README.uk.md" || fail "README.uk.md: no grouped review row"
+grep -qF '| Ревʼю всієї гілки | `opus` | `medium` |' "$ROOT/README.uk.md" || fail "README.uk.md: no whole-branch review row"
 ! grep -qF '| Reviews, `Explore` fallback |' "$ROOT/README.md" || fail "README.md: old review row still present"
 ! grep -qF '| Ревʼю, fallback `Explore` |' "$ROOT/README.uk.md" || fail "README.uk.md: old review row still present"
 require_flat wolowitz 'A wave closing a group before the last wave'
@@ -419,7 +432,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'PASADENA_DRYER' "$ROOT/$readme" || fail "$readme: no PASADENA_DRYER"
   grep -qF 'bash plugins/pasadena/hooks/ub-tools.test.sh' "$ROOT/$readme" || fail "$readme: no ub-tools check"
 done
-grep -qF '"version": "0.34.1"' "$PLUGIN/.claude-plugin/plugin.json" || fail "plugin.json: not 0.34.1"
+grep -qF '"version": "0.35.0"' "$PLUGIN/.claude-plugin/plugin.json" || fail "plugin.json: not 0.35.0"
 [ "$fails" -eq "$before" ] && ok "ub-mode quality gates checked"
 
 echo "ub-tools codemaster languages"
@@ -440,7 +453,7 @@ for readme in README.md README.uk.md; do
 done
 ! grep -qF 'the JS count' "$ROOT/README.md" || fail "README.md: still says the JS count"
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.34.1"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.1"
+  grep -qF '"version": "0.35.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.35.0"
 done
 [ "$fails" -eq "$before" ] && ok "ub-tools codemaster languages checked"
 
@@ -452,7 +465,7 @@ for readme in README.md README.uk.md; do
   grep -qF 'PASADENA_KCOV' "$ROOT/$readme" || fail "$readme: no PASADENA_KCOV"
 done
 for manifest in plugins/pasadena/.claude-plugin/plugin.json .claude-plugin/marketplace.json; do
-  grep -qF '"version": "0.34.1"' "$ROOT/$manifest" || fail "$manifest: not on 0.34.1"
+  grep -qF '"version": "0.35.0"' "$ROOT/$manifest" || fail "$manifest: not on 0.35.0"
 done
 [ "$fails" -eq "$before" ] && ok "bash and kcov checked"
 

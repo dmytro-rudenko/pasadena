@@ -1,8 +1,6 @@
 ---
 name: amy
 description: Use when the user asks to run a failing test first, write the failing test first, use TDD, implement a feature, fix a bug, or cover existing code with tests. Writes the task's acceptance tests first and watches them fail, then takes each step through its own failing test and the minimum that passes
-model: opus
-effort: high
 ---
 
 # Test-driven development

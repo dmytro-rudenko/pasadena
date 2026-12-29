@@ -1,8 +1,6 @@
 ---
 name: leslie
 description: Use when the user reports a bug, a test fails for an unexpected reason, a build or verification is red, or behaviour differs from what was expected. Finds the root cause in four phases before any fix
-model: opus
-effort: high
 allowed-tools:
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/codex.sh *)
 ---

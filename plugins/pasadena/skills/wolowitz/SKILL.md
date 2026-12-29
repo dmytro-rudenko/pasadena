@@ -1,8 +1,6 @@
 ---
 name: wolowitz
 description: Use when the user asks to implement an approved plan, run the plan, execute planned tasks, or continue a build. Runs independent tasks in parallel waves, verifies and commits each one, and comments progress on the PR
-model: opus
-effort: medium
 allowed-tools:
   - Read
   - Grep
@@ -30,6 +28,7 @@ allowed-tools:
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/ub-tools.sh dryer *)
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/ub-tools.sh crapper *)
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/ub-tools.sh mutator *)
+  - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/mode.sh get *)
   - Bash(sha256sum *)
   - Bash(cp *)
   - Bash(make *)
@@ -65,26 +64,24 @@ and the rest of the build runs uninterrupted.
 
 ## Models
 
-Every dispatch sets `model` and `effort` **explicitly**, whatever model the
-session runs on — never leave either to a default, never pick another level to
-save cost:
+Before any dispatch run `mode.sh get model` and `mode.sh get effort` (beside
+`journal.sh`): on `inherit`, omit that parameter in every dispatch. Otherwise
+set both **explicitly**, never another level to save cost:
 
 | Dispatch | `model` | `effort` |
 |---|---|---|
-| Task agent, `routine` | `sonnet` | `xhigh` |
-| Task agent: `complex`, round 3, Finish | `opus` | `high` |
-| Test writer alone: Task 0, covering existing code | `opus` | `high` |
-| Implementer alone, `routine` | `sonnet` | `xhigh` |
+| Task agent, `routine` | `opus` | `low` |
+| Task agent, `complex` | `opus` | `medium` |
+| Task agent or test writer: round 3, Finish | `opus` | `high` |
+| Test writer alone: Task 0, covering existing code | `opus` | `medium` |
+| Implementer alone, `routine` | `opus` | `low` |
 | Implementer alone, `complex` | `opus` | `medium` |
-| Wave 0 review and grouped wave review | `sonnet` | `high` |
-| Whole-branch review | `sonnet` | `xhigh` |
-| `Explore`, when `codex.sh available` exits non-zero | `sonnet` | `xhigh` |
+| Wave 0 review and grouped wave review | `opus` | `low` |
+| Whole-branch review | `opus` | `medium` |
+| `Explore`, when `codex.sh available` exits non-zero | `sonnet` | `low` |
 
-The `opus`/`high` rows equal `amy`'s frontmatter, so they hold whichever of
-the two wins inside the subagent; a `routine` task agent may run its red on
-`amy`'s. Read-only lookups go to
-`codex.sh explore <prompt-file>` when `codex.sh available` exits 0. `haiku` is
-never used.
+Read-only lookups go to `codex.sh explore <prompt-file>` when
+`codex.sh available` exits 0. `haiku` is never used.
 
 ## Without subagents
 
@@ -241,11 +238,11 @@ Wave 0 there is no grouped review.
 Before the first grouped review, read `references/grouped-review.md` in this
 skill's directory, and read it again after a compaction.
 
-One reviewer on `sonnet` at `effort: "high"` examines the diff with
-`reviewer-prompt.md`. Before it goes out, run `git add -N` on the new files
-in the reviewed tasks' `**Writes:**` sets and hand it `git diff <base>` —
-`BASE` for Wave 0, `GROUP_BASE` for a group — so uncommitted work is in the
-diff. A complete report contains both verdicts: spec compliance and quality.
+One reviewer per **Models** examines the diff with
+`reviewer-prompt.md`. Before it goes out, run `git add -N` on the new files in
+the reviewed tasks' `**Writes:**` sets and hand it `git diff <base>` — `BASE`
+for Wave 0, `GROUP_BASE` for a group — so uncommitted work is in the diff. A
+complete report contains both verdicts: spec compliance and quality.
 
 Codex does not review waves; it reviews the whole branch once, in **Finish**.
 
@@ -267,7 +264,7 @@ one-line ruling in the wave's PR comment.
 
 After each round, run the verification, then send the reviewer the fix diff
 through `SendMessage` — `git diff HEAD` after `git add -N` on the fix's new
-files; when it is not reachable, a fresh one on `sonnet` at `effort: "high"`
+files; when it is not reachable, a fresh one per **Models**
 reviews that diff. Its new findings are the next round. A grouped review's fix
 loop follows `references/grouped-review.md`.
 
@@ -349,8 +346,8 @@ When the last wave is closed:
    **Make it right** first, per `references/make-it-right.md`.
    **Reviews at once.** In one message, dispatch the **whole-branch
    review** with `reviewer-prompt.md`, filled as below, over
-   `git merge-base origin/<trunk> HEAD..HEAD` on `sonnet` at
-   `effort: "xhigh"` in the background, and start the Codex review below; in
+   `git merge-base origin/<trunk> HEAD..HEAD` per
+   **Models** in the background, and start the Codex review below; in
    full mode skip it, and the final PR comment carries
    `codex review: skipped (codex-mode full)`.
    Then, while the reviews run, invoke the `security-review` skill with the
