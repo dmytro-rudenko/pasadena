@@ -14,6 +14,7 @@ function world(on: On, { modes = {}, env = {}, call = { result: {} } }: World = 
   })
   on('prompt.submit', (_$, event) => ({ text: event.text }))
   on('tool.call', () => call as never)
+  on('session.end', () => ({ sessionId: 's' }) as never)
   on('turn.step', async function* (_$, event) {
     sent.push({ model: event.model, effort: event.effort })
     return { turnId: event.turnId, index: event.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: null }
@@ -124,6 +125,49 @@ test('a user message ends the route, machine messages and mid-turn text keep it'
   }
 })
 
+test('a message typed mid-turn ends the route when the next turn starts', async (engine, on) => {
+  const sent = world(on)
+  await typed(engine, 'pasadena:sheldon')
+  await say(engine, 'composer', { turnId: 't' })
+  await step(engine)
+  expect(sent.at(-1)?.effort).toBe('medium')
+  await step(engine, { turnId: 'a1', agentId: 'a1' })
+  await step(engine)
+  expect(sent.at(-1)?.effort).toBe('medium')
+  await step(engine, { turnId: 't2' })
+  expect(sent.at(-1)?.effort).toBe('high')
+  await call(engine, 'pasadena:raj')
+  await step(engine, { turnId: 't3' })
+  expect(sent.at(-1)?.effort).toBe('low')
+})
+
+test('a command typed mid-turn routes the next turn, not the running one', async (engine, on) => {
+  const sent = world(on)
+  await typed(engine, 'pasadena:sheldon')
+  await say(engine, 'composer', { turnId: 't', command: { name: 'pasadena:raj', args: '' } })
+  await step(engine)
+  expect(sent.at(-1)?.effort).toBe('medium')
+  await step(engine, { turnId: 't2' })
+  expect(sent.at(-1)?.effort).toBe('low')
+})
+
+test('a prompt from idle drops what was typed mid-turn', async (engine, on) => {
+  const sent = world(on)
+  await say(engine, 'composer', { turnId: 't', command: { name: 'pasadena:raj', args: '' } })
+  await typed(engine, 'pasadena:sheldon')
+  await step(engine, { turnId: 't2' })
+  expect(sent.at(-1)?.effort).toBe('medium')
+})
+
+test('the end of a session ends the route', async (engine, on) => {
+  const sent = world(on)
+  await typed(engine, 'pasadena:sheldon')
+  await engine.session.end({ reason: 'clear' } as never)
+  await say(engine, 'task-notification')
+  await step(engine)
+  expect(sent.at(-1)?.effort).toBe('high')
+})
+
 test('a typed command replaces the active route', async (engine, on) => {
   const sent = world(on)
   await typed(engine, 'pasadena:sheldon')
@@ -139,7 +183,7 @@ test('auto and junk in a mode file both mean auto', async (engine, on) => {
   const modes: Record<string, string> = {}
   const sent = world(on, { modes })
   await typed(engine, 'pasadena:raj')
-  for (const text of ['auto\n', 'junk\n', '']) {
+  for (const text of ['auto\n', 'junk\n', '', ' inherit\n', 'inherit\r\n']) {
     modes['/h/.local/state/pasadena/model-mode'] = text
     modes['/h/.local/state/pasadena/effort-mode'] = text
     await step(engine)

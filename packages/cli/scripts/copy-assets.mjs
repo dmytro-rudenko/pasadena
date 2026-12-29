@@ -20,7 +20,7 @@ function copyDir(from, to, keep) {
 }
 
 const notTest = (name) => !name.endsWith('.test.sh');
-copyDir(join(plugin, 'hooks'), join(assets, 'hooks'), (name) => name.endsWith('.sh') && notTest(name));
+copyDir(join(plugin, 'hooks'), join(assets, 'hooks'), (name) => name.endsWith('.sh') && !name.endsWith('.e2e.sh') && notTest(name));
 copyDir(join(plugin, 'proto'), join(assets, 'proto'), notTest);
 
 mkdirSync(join(assets, 'commands'), { recursive: true });

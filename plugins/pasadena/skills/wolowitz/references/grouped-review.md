@@ -23,7 +23,7 @@ commits with unticked boxes runs the grouped review first.
 ## The review
 
 Run `git add -N` on the new files in the group's `**Writes:**` sets, then
-dispatch one reviewer on `opus` at `effort: "low"` with `reviewer-prompt.md`,
+dispatch one reviewer per **Models** with `reviewer-prompt.md`,
 filled in for waves k−2…k and all their tasks, over `git diff <GROUP_BASE>`.
 
 ## Fix loop
@@ -53,7 +53,7 @@ rule in `codex-tasks.md`.
 Fixes stay uncommitted while the loop runs. After each round run the
 verification, then send the reviewer the fix diff through `SendMessage` —
 `git diff HEAD` after `git add -N` on the fix's new files. When the reviewer
-is not reachable, a fresh one on `opus` at `effort: "low"` reviews that diff
+is not reachable, a fresh one per **Models** reviews that diff
 with `reviewer-prompt.md`. Its new findings are the next round; after round 3
 they are parked.
 

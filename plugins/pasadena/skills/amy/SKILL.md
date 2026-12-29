@@ -68,13 +68,13 @@ section does not apply.
    After round 2, or when any `codex.sh` call exits non-zero, finish the change
    yourself through this skill; on exit `75` tell the user once that Codex is
    off and Claude usage is no longer being saved.
-4. **Review.** After Gate green, dispatch a reviewer on `opus` at `effort: "low"` with
+4. **Review.** Run `mode.sh get model` and `mode.sh get effort` beside
+   `journal.sh`; on `inherit`, leave that parameter out below. After Gate
+   green, dispatch a reviewer on `opus` at `effort: "low"` with
    `skills/wolowitz/reviewer-prompt.md`: the commit before the change as
    `BASE`, the approved design in place of the plan and the spec, `-` for task
    numbers and waves. Fix its findings yourself through this skill. Without
-   the Agent tool, review the diff yourself. Before it, run
-   `mode.sh get model` and `mode.sh get effort` beside `journal.sh`; on
-   `inherit`, leave that parameter out.
+   the Agent tool, review the diff yourself.
 5. **Cost.** Run `codex.sh cost add routine <delta>`, `<delta>` being
    `weekly_used` from a fresh `codex.sh budget` minus the one from step 1. Skip
    it when negative or when either run exited 1.

@@ -147,7 +147,7 @@ The server uses `fetch` for choice events and a one-second poll for updates. Tha
 
 ## Models
 
-In the main session, a mod (`hooks/route.ts`) sets the model and effort of the running Pasadena skill, whether you type it or Claude invokes it. The route lasts until your next message. The last skill wins, except that `raj` and `journal` never replace a running one.
+In the main session, a mod (`hooks/route.ts`) sets the model and effort of the running Pasadena skill, whether you type it or Claude invokes it. The route lasts until your next message; one you send while Claude is working counts from the next turn. The last skill wins, except that `raj` and `journal` never replace a running one.
 
 | Skill | Model | Effort |
 |---|---|---|
@@ -193,7 +193,7 @@ Each `codex.sh` call sets its own `model_reasoning_effort`; the model comes from
 | `green … complex` | `complex` implementer | `xhigh` |
 
 - **explore** — `leonard`, `leslie`, `sheldon` and `wolowitz` send bulk read-only lookups to Codex and get back facts with `file:line`.
-- **review** — `wolowitz` runs one Codex review of the whole branch at the finish, beside the `sonnet` reviewer; only findings Claude confirms count.
+- **review** — `wolowitz` runs one Codex review of the whole branch at the finish, beside the `opus` reviewer; only findings Claude confirms count.
 - **implement** — plan tasks marked `**Executor:** codex` are written by Codex in two calls, tests first and then code, with Claude running the tests between them.
 
 ### Modes
@@ -202,7 +202,7 @@ Each `codex.sh` call sets its own `model_reasoning_effort`; the model comes from
 
 | Mode | Reading | Implementation | Final review |
 |---|---|---|---|
-| `explore` (default) | Codex | Codex only for tasks marked `**Executor:** codex` | Claude `sonnet` + Codex |
+| `explore` (default) | Codex | Codex only for tasks marked `**Executor:** codex` | Claude `opus` + Codex |
 | `full` | Codex | Codex for every task except Task 0, and for bounded fixes, within the usage budget | Claude only |
 | `auto` | — | `sheldon` picks: spike → `explore`, bounded → `full`, architectural with concurrency, persisted state, security or a shared interface → `explore`, other architectural → asks | — |
 
@@ -217,7 +217,7 @@ While Codex works, `hooks/codex.sh` appends a compact session log to `pasadena/c
 | `PASADENA_CODEX_CMD_IDLE` | `600` | the same limit while Codex runs a command |
 | `PASADENA_CODEX_MODEL` | — | passed to Codex as `-m` |
 | `PASADENA_CODEX_MODEL_COMPLEX` | `PASADENA_CODEX_MODEL` | model for `red` and `complex` `green`, the analogue of `opus` |
-| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | model for `routine` `green`, the analogue of `sonnet` |
+| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | model for `routine` `green`, the analogue of `opus` at `low` |
 | `PASADENA_CODEX_LOG` | `pasadena/codex.log` under the state directory | where the session log goes |
 
 Codex spends your ChatGPT plan's usage. When it runs out, `hooks/codex.sh` exits `75`, the skills tell you once, and delegation stays off for six hours or until you delete `pasadena/codex-exhausted` under `${XDG_STATE_HOME:-~/.local/state}`.

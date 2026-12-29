@@ -145,7 +145,7 @@ git commit -m "chore(journal): close <task>"
 
 ## Моделі
 
-В основній сесії mod (`hooks/route.ts`) задає модель і effort активного skill Pasadena, байдуже, чи ви набрали його самі, чи його викликав Claude. Маршрут діє до вашого наступного повідомлення. Перемагає останній skill, але `raj` і `journal` ніколи не замінюють уже активний.
+В основній сесії mod (`hooks/route.ts`) задає модель і effort активного skill Pasadena, байдуже, чи ви набрали його самі, чи його викликав Claude. Маршрут діє до вашого наступного повідомлення; надіслане під час роботи Claude враховується з наступного ходу. Перемагає останній skill, але `raj` і `journal` ніколи не замінюють уже активний.
 
 | Skill | Модель | Effort |
 |---|---|---|
@@ -191,7 +191,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 | `green … complex` | implementer `complex`-задачі | `xhigh` |
 
 - **explore** — `leonard`, `leslie`, `sheldon` і `wolowitz` віддають Codex об'ємні read-only пошуки й отримують факти з `file:line`.
-- **review** — `wolowitz` запускає одне Codex-ревʼю всієї гілки у фіналі, поруч із ревʼюером `sonnet`; зараховуються лише знахідки, які підтвердив Claude.
+- **review** — `wolowitz` запускає одне Codex-ревʼю всієї гілки у фіналі, поруч із ревʼюером `opus`; зараховуються лише знахідки, які підтвердив Claude.
 - **implement** — задачі плану з `**Executor:** codex` Codex пише у два виклики: спершу тести, потім код, а Claude між ними сам запускає тести.
 
 ### Режими
@@ -200,7 +200,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 
 | Режим | Читання | Реалізація | Фінальне ревʼю |
 |---|---|---|---|
-| `explore` (типовий) | Codex | Codex лише для задач з `**Executor:** codex` | Claude `sonnet` + Codex |
+| `explore` (типовий) | Codex | Codex лише для задач з `**Executor:** codex` | Claude `opus` + Codex |
 | `full` | Codex | Codex для кожної задачі, крім Task 0, і для bounded-правок, у межах лімітів | лише Claude |
 | `auto` | — | обирає `sheldon`: spike → `explore`, bounded → `full`, architectural з concurrency, збереженим станом, security чи спільним інтерфейсом → `explore`, інші architectural → питає | — |
 
@@ -215,7 +215,7 @@ Advisor (`--advisor opus`) необовʼязковий, і Pasadena від нь
 | `PASADENA_CODEX_CMD_IDLE` | `600` | той самий ліміт, поки Codex виконує команду |
 | `PASADENA_CODEX_MODEL` | — | передається в Codex як `-m` |
 | `PASADENA_CODEX_MODEL_COMPLEX` | `PASADENA_CODEX_MODEL` | модель для `red` і `complex` `green`, аналог `opus` |
-| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | модель для `routine` `green`, аналог `sonnet` |
+| `PASADENA_CODEX_MODEL_ROUTINE` | `PASADENA_CODEX_MODEL` | модель для `routine` `green`, аналог `opus` на `low` |
 | `PASADENA_CODEX_LOG` | `pasadena/codex.log` у каталозі стану | куди пишеться лог сесії |
 
 Codex витрачає ліміти вашого ChatGPT-плану. Коли вони закінчуються, `hooks/codex.sh` завершується з кодом `75`, skills один раз про це кажуть, і делегування вимикається на шість годин або доки ви не видалите `pasadena/codex-exhausted` у `${XDG_STATE_HOME:-~/.local/state}`.

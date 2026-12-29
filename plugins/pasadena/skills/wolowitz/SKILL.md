@@ -64,7 +64,7 @@ and the rest of the build runs uninterrupted.
 
 ## Models
 
-Before each wave run `mode.sh get model` and `mode.sh get effort` (beside
+Before any dispatch run `mode.sh get model` and `mode.sh get effort` (beside
 `journal.sh`): on `inherit`, omit that parameter in every dispatch. Otherwise
 set both **explicitly**, never another level to save cost:
 
@@ -238,7 +238,7 @@ Wave 0 there is no grouped review.
 Before the first grouped review, read `references/grouped-review.md` in this
 skill's directory, and read it again after a compaction.
 
-One reviewer on `opus` at `effort: "low"` examines the diff with
+One reviewer per **Models** examines the diff with
 `reviewer-prompt.md`. Before it goes out, run `git add -N` on the new files in
 the reviewed tasks' `**Writes:**` sets and hand it `git diff <base>` — `BASE`
 for Wave 0, `GROUP_BASE` for a group — so uncommitted work is in the diff. A
@@ -264,7 +264,7 @@ one-line ruling in the wave's PR comment.
 
 After each round, run the verification, then send the reviewer the fix diff
 through `SendMessage` — `git diff HEAD` after `git add -N` on the fix's new
-files; when it is not reachable, a fresh one on `opus` at `effort: "low"`
+files; when it is not reachable, a fresh one per **Models**
 reviews that diff. Its new findings are the next round. A grouped review's fix
 loop follows `references/grouped-review.md`.
 
@@ -346,8 +346,8 @@ When the last wave is closed:
    **Make it right** first, per `references/make-it-right.md`.
    **Reviews at once.** In one message, dispatch the **whole-branch
    review** with `reviewer-prompt.md`, filled as below, over
-   `git merge-base origin/<trunk> HEAD..HEAD` on `opus` at
-   `effort: "medium"` in the background, and start the Codex review below; in
+   `git merge-base origin/<trunk> HEAD..HEAD` per
+   **Models** in the background, and start the Codex review below; in
    full mode skip it, and the final PR comment carries
    `codex review: skipped (codex-mode full)`.
    Then, while the reviews run, invoke the `security-review` skill with the

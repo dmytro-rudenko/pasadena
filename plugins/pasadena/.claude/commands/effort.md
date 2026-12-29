@@ -16,6 +16,6 @@ Do exactly one of these, by the arguments:
 2. **`auto` or `inherit`.** Run
    `bash ${CLAUDE_PLUGIN_ROOT}/hooks/mode.sh set effort <mode>` and reply with
    `effort: <mode>`, adding that it applies to every project from the next
-   request on. When `CLAUDE_CODE_EFFORT_LEVEL` is set in the environment, add
-   that it wins over `auto` in the main session.
+   request on. Add that `CLAUDE_CODE_EFFORT_LEVEL`, when
+   set, wins over `auto` in the main session.
 3. **Anything else.** Name the two valid values; run nothing.

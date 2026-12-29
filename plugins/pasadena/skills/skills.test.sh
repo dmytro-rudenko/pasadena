@@ -243,6 +243,14 @@ while IFS= read -r file; do
     grep -oE 'on `sonnet` at `effort|`sonnet` (reviewer|dispatch|verdict|finding)|`sonnet` \| `x?high`|`opus`/`high` rows|Opus at high effort')"
   [ -z "$stale" ] || fail "$file: stale model text: $(tr '\n' ';' <<<"$stale")"
 done < <(find "$SKILLS" "$ROOT/directory/pasadena/skills" -name '*.md')
+for readme in README.md README.uk.md; do
+  [ "$(grep -c '`sonnet`' "$ROOT/$readme")" -eq 1 ] || fail "$readme: only the Explore row may name sonnet"
+done
+for file in "$SKILLS"/wolowitz/SKILL.md "$ROOT"/directory/pasadena/skills/wolowitz/SKILL.md {"$SKILLS","$ROOT/directory/pasadena/skills"}/wolowitz/references/grouped-review.md; do
+  ! grep -qE 'effort: "' "$file" || fail "$file: a dispatch repeats the level instead of naming Models"
+done
+require wolowitz 'Before any dispatch run'
+grep -qF '.e2e.sh' "$ROOT/packages/cli/scripts/copy-assets.mjs" || fail "copy-assets.mjs: ships the billed live check"
 lean_wolowitz="$ROOT/directory/pasadena/skills/wolowitz/SKILL.md"
 while IFS= read -r row; do
   grep -qxF -- "$row" "$lean_wolowitz" || fail "lean wolowitz: missing \"$row\""
