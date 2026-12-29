@@ -147,25 +147,34 @@ The server uses `fetch` for choice events and a one-second poll for updates. Tha
 
 ## Models
 
-Every skill sets `model` and `effort` in its frontmatter. The override lasts until your next message, then the session returns to your own model; when one turn invokes several skills, the last one wins.
+In the main session, a mod (`hooks/route.ts`) sets the model and effort of the running Pasadena skill, whether you type it or Claude invokes it. The route lasts until your next message. The last skill wins, except that `raj` and `journal` never replace a running one.
 
 | Skill | Model | Effort |
 |---|---|---|
-| `amy`, `sheldon`, `leonard`, `leslie` | `opus` | `high` |
-| `wolowitz`, `penny` | `opus` | `medium` |
-| `bernie`, `stuart` | `sonnet` | `xhigh` |
-| `pasadena`, `raj`, `journal` | `sonnet` | `medium` |
+| `sheldon`, `leonard`, `leslie`, `amy` | `opus` | `medium` |
+| `pasadena`, `raj`, `journal`, `wolowitz`, `penny`, `bernie`, `stuart` | `opus` | `low` |
 
-`wolowitz` also sets `model` and `effort` on every dispatch. A Claude task goes to one task agent: it invokes `amy`, writes the tests and stops on red, then, once the controller has checked and frozen them, writes the code in the same context and passes a mutation check. A task that writes only tests or only code takes a test writer or an implementer alone, and a wave of one task runs in the main session. `leonard` marks each task `routine` or `complex` in the plan.
+`wolowitz` sets `model` and `effort` on every dispatch. A Claude task goes to one task agent: it invokes `amy`, writes the tests and stops on red, then, once the controller has checked and frozen them, writes the code in the same context and passes a mutation check. A task that writes only tests or only code takes a test writer or an implementer alone, and a wave of one task runs in the main session. `leonard` marks each task `routine` or `complex` in the plan.
 
 | Dispatch | Model | Effort |
 |---|---|---|
-| Task agent, `routine` task | `sonnet` | `xhigh` |
-| Task agent, `complex` task, round 3, final fix | `opus` | `high` |
-| Test writer alone (acceptance tests, covering existing code) | `opus` | `high` |
-| Implementer alone, `routine` / `complex` task | `sonnet` / `opus` | `xhigh` / `medium` |
-| Wave 0 and grouped wave reviews | `sonnet` | `high` |
-| Whole-branch review, `Explore` fallback | `sonnet` | `xhigh` |
+| Task agent, `routine` task | `opus` | `low` |
+| Task agent, `complex` task | `opus` | `medium` |
+| Round 3, final fix | `opus` | `high` |
+| Test writer alone (acceptance tests, covering existing code) | `opus` | `medium` |
+| Implementer alone, `routine` / `complex` task | `opus` | `low` / `medium` |
+| Wave 0 and grouped wave reviews, builder check | `opus` | `low` |
+| Whole-branch review | `opus` | `medium` |
+| `Explore` fallback | `sonnet` | `low` |
+
+Two commands turn this off, separately and for every project:
+
+- `/pasadena:model auto|inherit` — `inherit` keeps your session's model.
+- `/pasadena:effort auto|inherit` — `inherit` keeps your session's effort.
+
+Without an argument each shows its current mode. The default is `auto`, so Pasadena skills run on Opus until you choose `inherit`. A session already on any Opus version keeps it. `CLAUDE_CODE_EFFORT_LEVEL` wins over `auto` in the main session.
+
+The matrix is tuned for Opus 5.6, which `opus` means from Claude Code 2.1.354. Mods need 2.1.287. Where mods are off (`disableAllHooks`, an organization policy, other platforms), the main session keeps its own model and effort. Another mod that rewrites effort on each request can override this one.
 
 The advisor (`--advisor opus`) is optional and Pasadena does not depend on it: plan approval, `leslie` and the whole-branch review already cover its usual moments. Subagents inherit it, so an Opus subagent with an Opus advisor pays twice for the same check.
 
@@ -224,7 +233,11 @@ bash plugins/pasadena/hooks/reuse.test.sh
 bash plugins/pasadena/hooks/codex.test.sh
 bash plugins/pasadena/hooks/ub-tools.test.sh
 bash plugins/pasadena/hooks/sync.test.sh
+bash plugins/pasadena/hooks/mode.test.sh
+claude plugin test plugins/pasadena
 ```
+
+`bash plugins/pasadena/hooks/route.e2e.sh` checks the routed model and effort on real requests; it makes three paid `claude -p` calls.
 
 The skills check covers skill frontmatter, README rows, third-party notices, and manifest versions. The journal checks create temporary Git repositories and cover branch detection, resume context, commits, pauses, and journal formatting. The server checks authentication, traversal protection, events, polling, and shutdown. The nudge checks cover bug and feature prompts, the silent cases, and hook registration. The reuse checks run `hooks/reuse.sh` against a fake `te` and cover the rule, the hint, the subagent map and filter, the timeout, the silent cases, and hook registration. The Codex checks run `hooks/codex.sh` against a fake `codex` and cover availability, each subcommand's flags, the session log, the idle stop and the usage-limit marker. The ub-tools checks run `hooks/ub-tools.sh` against fake tools and cover the thresholds, absolute paths, the scratch root, the unchecked count per codemaster language, the gitignore warning, the test command, the unavailable cases and the pinned install. The sync checks create a bare remote with a linked worktree and cover the fast-forward to the trunk and to the upstream, the dirty and diverged cases, the trunk choice, the silent cases, and hook registration.
 

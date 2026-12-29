@@ -1,7 +1,7 @@
 # Model і effort у frontmatter skills, окремий test writer — design
 
 **Date:** 2026-11-02
-**Status:** agreed
+**Status:** agreed; розділи 3.1 і 3.7 замінює `docs/sdd/specs/2026-12-29-model-effort-modes.md`
 **Supersedes:** розділ 2 і рядок «`routine`-задача, весь цикл `amy`» у `docs/sdd/specs/2026-11-01-skill-model-routing.md`
 
 ## 1. Problem
