@@ -46,7 +46,7 @@ Constraint check: 7 constraints, end state covered by Task 0: `skills.test.sh` �
 **Executor:** claude
 **Covers:** усі чотири пункти Verification у spec.
 
-- [ ] **Step 1: `mode.test.sh`**
+- [x] **Step 1: `mode.test.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -87,7 +87,7 @@ if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi
 echo "All checks passed."
 ```
 
-- [ ] **Step 2: `route.test.ts`**
+- [x] **Step 2: `route.test.ts`**
 
 ```ts
 import { expect, mock, test } from 'claude-code/testing'
@@ -235,7 +235,7 @@ test('effort is added to an effort-less model only when it moves to Opus', async
 })
 ```
 
-- [ ] **Step 3: `route.e2e.sh`**, реальні запити в тимчасовій теці й тимчасовому state
+- [x] **Step 3: `route.e2e.sh`**, реальні запити в тимчасовій теці й тимчасовому state
 
 ```bash
 #!/usr/bin/env bash
@@ -276,7 +276,7 @@ if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi
 echo "All checks passed."
 ```
 
-- [ ] **Step 4: `skills.test.sh`**
+- [x] **Step 4: `skills.test.sh`**
   - Усі чотири `0.34.1` замінити на `0.35.0` (рядки 300, 422, 443, 455, разом із текстами помилок).
   - Тіло розділу `Frontmatter models` (рядки 224–249) замінити на:
 
@@ -320,7 +320,7 @@ require wolowitz '| `Explore`, when `codex.sh available` exits non-zero | `sonne
 
   - Перевірки рядків README замінити на: в обох README рядок `` | `sheldon`, `leonard`, `leslie`, `amy` | `opus` | `medium` | ``; у `README.md` `` | Task agent, `complex` task | `opus` | `medium` | ``; у `README.uk.md` `` | Task agent, `complex`-задача | `opus` | `medium` | ``. Перевірку `--advisor` лишити.
   - Додати перевірку, що `docs/sdd/specs/2026-11-02-skill-frontmatter-models.md` містить `2026-12-29-model-effort-modes.md`.
-- [ ] **Step 5: побачити red.** `bash plugins/pasadena/hooks/mode.test.sh` → `FAILED:`; `bash plugins/pasadena/skills/skills.test.sh | tail -1` → `FAILED:`; `claude plugin test plugins/pasadena` → ненульовий код, бо mod немає. `route.e2e.sh` зараз не запускати, він платний.
+- [x] **Step 5: побачити red.** `bash plugins/pasadena/hooks/mode.test.sh` → `FAILED:`; `bash plugins/pasadena/skills/skills.test.sh | tail -1` → `FAILED:`; `claude plugin test plugins/pasadena` → ненульовий код, бо mod немає. `route.e2e.sh` зараз не запускати, він платний.
 
 ### Task 1: mod `route.ts`
 
