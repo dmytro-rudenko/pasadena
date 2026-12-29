@@ -2,9 +2,9 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
-const repo = fileURLToPath(new URL('../../..', import.meta.url));
+const repository = fileURLToPath(new URL('../../..', import.meta.url));
 // The full plugin's own files, which the installer ships.
-const plugin = join(repo, 'plugins', 'pasadena');
+const plugin = join(repository, 'plugins', 'pasadena');
 const pkg = fileURLToPath(new URL('..', import.meta.url));
 const assets = join(pkg, 'assets');
 
@@ -13,9 +13,9 @@ rmSync(assets, { recursive: true, force: true });
 function copyDir(from, to, keep) {
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
-    const src = join(from, name);
-    if (!statSync(src).isFile() || !keep(name)) continue;
-    copyFileSync(src, join(to, name));
+    const source = join(from, name);
+    if (!statSync(source).isFile() || !keep(name)) continue;
+    copyFileSync(source, join(to, name));
   }
 }
 
