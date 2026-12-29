@@ -334,9 +334,9 @@ require wolowitz '| `Explore`, when `codex.sh available` exits non-zero | `sonne
 - Consumes: файли `<state>/pasadena/model-mode` і `effort-mode`, перший рядок `auto` або `inherit` (Task 2).
 - Produces: маршрут головної сесії; нічого не експортує, крім `register`.
 
-- [ ] **Step 1:** `claude plugin test plugins/pasadena`, очікувано red.
-- [ ] **Step 2:** у `claude-hooks.json` поруч із `"hooks"` додати ключ верхнього рівня `"modules": ["./route.ts"]`.
-- [ ] **Step 3:** написати `route.ts`:
+- [x] **Step 1:** `claude plugin test plugins/pasadena`, очікувано red.
+- [x] **Step 2:** у `claude-hooks.json` поруч із `"hooks"` додати ключ верхнього рівня `"modules": ["./route.ts"]`.
+- [x] **Step 3:** написати `route.ts`:
 
 ```ts
 import type { EngineInterface, Register, TurnStepInput } from 'claude-code'
@@ -415,9 +415,9 @@ export const register: Register = on => {
 }
 ```
 
-- [ ] **Step 4:** `claude plugin validate plugins/pasadena` без помилок у hooks module; `claude plugin test plugins/pasadena` зелений.
-- [ ] **Step 5: перевірити завантаження і набраний skill.** У тимчасовій теці: `CLAUDE_CODE_PLUGIN_DIRS= CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose claude -p '/pasadena:raj reply DONE, use no tools' --plugin-dir <root>/plugins/pasadena --setting-sources project,local --model sonnet --effort high --debug-file d.log`. У `d.log` має бути `hooks module pasadena@inline loaded` з подіями `prompt.submit,tool.call,turn.step`, а в `API REQUEST DETAIL` `"model":"claude-opus-` і `"stated_effort":"low"`.
-- [ ] **Step 6: якщо модуль не завантажився.** Повернути `BLOCKED: modules`. Тоді контролер переносить `modules` у новий `plugins/pasadena/hooks/hooks.json` з умістом `{"modules":["./route.ts"]}`, прибирає ключ із `claude-hooks.json`, а в `skills.test.sh` прибирає `plugins/pasadena/hooks/hooks.json` зі списку `Claude Code only` і скеровує перевірку `modules` на новий файл. Якщо завантажився, але `/skill` не розпізнано, `BLOCKED: typed` із рядками журналу про `prompt.submit`.
+- [x] **Step 4:** `claude plugin validate plugins/pasadena` без помилок у hooks module; `claude plugin test plugins/pasadena` зелений.
+- [x] **Step 5: перевірити завантаження і набраний skill.** У тимчасовій теці: `CLAUDE_CODE_PLUGIN_DIRS= CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose claude -p '/pasadena:raj reply DONE, use no tools' --plugin-dir <root>/plugins/pasadena --setting-sources project,local --model sonnet --effort high --debug-file d.log`. У `d.log` має бути `hooks module pasadena@inline loaded` з подіями `prompt.submit,tool.call,turn.step`, а в `API REQUEST DETAIL` `"model":"claude-opus-` і `"stated_effort":"low"`.
+- [x] **Step 6: якщо модуль не завантажився.** Повернути `BLOCKED: modules`. Тоді контролер переносить `modules` у новий `plugins/pasadena/hooks/hooks.json` з умістом `{"modules":["./route.ts"]}`, прибирає ключ із `claude-hooks.json`, а в `skills.test.sh` прибирає `plugins/pasadena/hooks/hooks.json` зі списку `Claude Code only` і скеровує перевірку `modules` на новий файл. Якщо завантажився, але `/skill` не розпізнано, `BLOCKED: typed` із рядками журналу про `prompt.submit`.
 
 ### Task 2: `mode.sh` і дві команди
 
@@ -430,8 +430,8 @@ export const register: Register = on => {
 **Interfaces:**
 - Produces: `mode.sh get <model|effort>` друкує `auto` або `inherit`; `mode.sh set <model|effort> <auto|inherit>` мовчить; exit 2 на інші аргументи.
 
-- [ ] **Step 1:** `bash plugins/pasadena/hooks/mode.test.sh`, очікувано `FAILED:`.
-- [ ] **Step 2:** створити `mode.sh`:
+- [x] **Step 1:** `bash plugins/pasadena/hooks/mode.test.sh`, очікувано `FAILED:`.
+- [x] **Step 2:** створити `mode.sh`:
 
 ```bash
 #!/usr/bin/env bash
@@ -461,7 +461,7 @@ case "${1:-}" in
 esac
 ```
 
-- [ ] **Step 3:** створити `model.md`:
+- [x] **Step 3:** створити `model.md`:
 
 ```markdown
 ---
@@ -486,7 +486,7 @@ Do exactly one of these, by the arguments:
 3. **Anything else.** Name the two valid values; run nothing.
 ```
 
-- [ ] **Step 4:** створити `effort.md`:
+- [x] **Step 4:** створити `effort.md`:
 
 ```markdown
 ---
@@ -512,7 +512,7 @@ Do exactly one of these, by the arguments:
 3. **Anything else.** Name the two valid values; run nothing.
 ```
 
-- [ ] **Step 5:** `bash plugins/pasadena/hooks/mode.test.sh` → `All checks passed.`
+- [x] **Step 5:** `bash plugins/pasadena/hooks/mode.test.sh` → `All checks passed.`
 
 ### Task 3: frontmatter і dispatch у skills
 
@@ -522,8 +522,8 @@ Do exactly one of these, by the arguments:
 **Complexity:** routine
 **Satisfies:** у `skills.test.sh` перевірки frontmatter, `mode.sh get`, застарілого тексту і рядків таблиці; `tools/check-lean.sh`
 
-- [ ] **Step 1:** в усіх 22 `SKILL.md` видалити рядки `model: …` і `effort: …` із frontmatter (рядки 4 і 5).
-- [ ] **Step 2:** в обох `wolowitz/SKILL.md` розділ `## Models` отримує таблицю нижче. У lean-копії рядка `Explore` немає.
+- [x] **Step 1:** в усіх 22 `SKILL.md` видалити рядки `model: …` і `effort: …` із frontmatter (рядки 4 і 5).
+- [x] **Step 2:** в обох `wolowitz/SKILL.md` розділ `## Models` отримує таблицю нижче. У lean-копії рядка `Explore` немає.
 
 ```markdown
 | Dispatch | `model` | `effort` |
@@ -539,8 +539,8 @@ Do exactly one of these, by the arguments:
 | `Explore`, when `codex.sh available` exits non-zero | `sonnet` | `low` |
 ```
 
-- [ ] **Step 3:** в обох `wolowitz/SKILL.md` прибрати речення від ``The `opus`/`high` rows equal`` до `` `amy`'s. `` включно. Решту абзацу лишити.
-- [ ] **Step 4:** лише в `plugins/pasadena/skills/wolowitz/SKILL.md` перший абзац `## Models` (від `Every dispatch sets` до `save cost:`) замінити на:
+- [x] **Step 3:** в обох `wolowitz/SKILL.md` прибрати речення від ``The `opus`/`high` rows equal`` до `` `amy`'s. `` включно. Решту абзацу лишити.
+- [x] **Step 4:** лише в `plugins/pasadena/skills/wolowitz/SKILL.md` перший абзац `## Models` (від `Every dispatch sets` до `save cost:`) замінити на:
 
 ```markdown
 Before each wave run `mode.sh get model` and `mode.sh get effort` (beside
@@ -549,17 +549,17 @@ set both **explicitly**, never another level to save cost:
 ```
 
   У `allowed-tools` цього файлу й `plugins/pasadena/skills/sheldon/SKILL.md` додати ``  - Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/mode.sh get *)``. Ліміт 20 000 байт перевіряє `skills.test.sh`; на копіях із цими правками вийшло 19 940 (`wolowitz`) і 19 980 (`sheldon`), тож зайвого тексту не додавати.
-- [ ] **Step 5:** в обох деревах замінити значення в тексті:
+- [x] **Step 5:** в обох деревах замінити значення в тексті:
   - `wolowitz/SKILL.md` (два місця) і `references/grouped-review.md` (два місця): ``on `sonnet` at `effort: "high"` `` → ``on `opus` at `effort: "low"` ``
   - `wolowitz/SKILL.md`, whole-branch review: ``on `sonnet` at`` + ``  `effort: "xhigh"` `` → ``on `opus` at`` + ``  `effort: "medium"` ``
   - `sheldon/builder-check-prompt.md`: ``on `sonnet` at `effort: "xhigh"` `` → ``on `opus` at `effort: "low"` ``; обидві копії лишаються побайтно однаковими
   - `references/finish.md`: кожне `` `sonnet` `` → `Claude` без зворотних лапок
   - `leonard/SKILL.md`: `it always runs on Opus at high effort` → `it always runs on Opus at medium effort`
-- [ ] **Step 6:** лише в `plugins/pasadena/skills/sheldon/SKILL.md`, розділ `## Builder check`:
+- [x] **Step 6:** лише в `plugins/pasadena/skills/sheldon/SKILL.md`, розділ `## Builder check`:
   - після `read the spec as that builder yourself.` вставити ``Omit `model` or `effort` when `mode.sh get <name>` beside `journal.sh` prints `inherit`.``
   - щоб вкластися в ліміт, видалити `This is the one exception to one question per message.` і останній абзац `This is the only round of questions the check produces.`
-- [ ] **Step 7:** у `plugins/pasadena/skills/amy/SKILL.md` фразу ``dispatch a `sonnet` reviewer with`` замінити на ``dispatch a reviewer on `opus` at `effort: "low"` with``, а в кінець пункту 4 додати: ``Before it, run `mode.sh get model` and `mode.sh get effort` beside `journal.sh`; on `inherit`, leave that parameter out.``
-- [ ] **Step 8:** `bash tools/check-lean.sh` → exit 0. `bash plugins/pasadena/skills/skills.test.sh | grep FAIL` не згадує frontmatter, `wolowitz`, `sheldon`, `amy` чи `stale`.
+- [x] **Step 7:** у `plugins/pasadena/skills/amy/SKILL.md` фразу ``dispatch a `sonnet` reviewer with`` замінити на ``dispatch a reviewer on `opus` at `effort: "low"` with``, а в кінець пункту 4 додати: ``Before it, run `mode.sh get model` and `mode.sh get effort` beside `journal.sh`; on `inherit`, leave that parameter out.``
+- [x] **Step 8:** `bash tools/check-lean.sh` → exit 0. `bash plugins/pasadena/skills/skills.test.sh | grep FAIL` не згадує frontmatter, `wolowitz`, `sheldon`, `amy` чи `stale`.
 
 ### Task 4: документи, spec, версії
 
@@ -569,8 +569,8 @@ set both **explicitly**, never another level to save cost:
 **Complexity:** routine
 **Satisfies:** у `skills.test.sh` перевірки README, версій і посилання зі старої spec
 
-- [ ] **Step 1:** версія `0.34.1` → `0.35.0` у `plugin.json`, `marketplace.json`, `packages/cli/package.json` і двічі в `package-lock.json`; `directory/pasadena/.claude-plugin/plugin.json` `0.32.0` → `0.33.0`.
-- [ ] **Step 2:** у `README.md` текст розділу `## Models` до абзацу `The advisor` замінити на:
+- [x] **Step 1:** версія `0.34.1` → `0.35.0` у `plugin.json`, `marketplace.json`, `packages/cli/package.json` і двічі в `package-lock.json`; `directory/pasadena/.claude-plugin/plugin.json` `0.32.0` → `0.33.0`.
+- [x] **Step 2:** у `README.md` текст розділу `## Models` до абзацу `The advisor` замінити на:
 
 ```markdown
 In the main session, a mod (`hooks/route.ts`) sets the model and effort of the running Pasadena skill, whether you type it or Claude invokes it. The route lasts until your next message. The last skill wins, except that `raj` and `journal` never replace a running one.
@@ -603,7 +603,7 @@ Without an argument each shows its current mode. The default is `auto`, so Pasad
 The matrix is tuned for Opus 5.6, which `opus` means from Claude Code 2.1.354. Mods need 2.1.287. Where mods are off (`disableAllHooks`, an organization policy, other platforms), the main session keeps its own model and effort. Another mod that rewrites effort on each request can override this one.
 ```
 
-- [ ] **Step 3:** у `README.uk.md` той самий розділ `## Моделі` до абзацу `Advisor` замінити на:
+- [x] **Step 3:** у `README.uk.md` той самий розділ `## Моделі` до абзацу `Advisor` замінити на:
 
 ```markdown
 В основній сесії mod (`hooks/route.ts`) задає модель і effort активного skill Pasadena, байдуже, чи ви набрали його самі, чи його викликав Claude. Маршрут діє до вашого наступного повідомлення. Перемагає останній skill, але `raj` і `journal` ніколи не замінюють уже активний.
@@ -636,9 +636,9 @@ The matrix is tuned for Opus 5.6, which `opus` means from Claude Code 2.1.354. M
 Матрицю підібрано під Opus 5.6: саме його означає `opus` від Claude Code 2.1.354. Для mods потрібна версія 2.1.287. Де mods вимкнено (`disableAllHooks`, політика організації, інші платформи), основна сесія працює на своїх моделі й effort. Інший mod, що переписує effort у кожному запиті, може перебити цей.
 ```
 
-- [ ] **Step 4:** в обох README до блоку команд перевірки додати рядки `bash plugins/pasadena/hooks/mode.test.sh` і `claude plugin test plugins/pasadena`, а після блоку одне речення. `README.md`: `` `bash plugins/pasadena/hooks/route.e2e.sh` checks the routed model and effort on real requests; it makes three paid `claude -p` calls. `` `README.uk.md`: `` `bash plugins/pasadena/hooks/route.e2e.sh` перевіряє модель і effort на реальних запитах; це три платні виклики `claude -p`. ``
-- [ ] **Step 5:** у новій spec, розділ 3.3:
+- [x] **Step 4:** в обох README до блоку команд перевірки додати рядки `bash plugins/pasadena/hooks/mode.test.sh` і `claude plugin test plugins/pasadena`, а після блоку одне речення. `README.md`: `` `bash plugins/pasadena/hooks/route.e2e.sh` checks the routed model and effort on real requests; it makes three paid `claude -p` calls. `` `README.uk.md`: `` `bash plugins/pasadena/hooks/route.e2e.sh` перевіряє модель і effort на реальних запитах; це три платні виклики `claude -p`. ``
+- [x] **Step 5:** у новій spec, розділ 3.3:
   - умову активації ``або коли спрацьовує `skill.prompt` … (набраний `/skill`)`` замінити на ``або коли `prompt.submit` від користувача несе `command` з іменем skill (набраний `/skill`)``;
   - у пункті про скидання замість ``крім `task-notification` `` написати ``крім `task-notification`, `peer` і `peer-send-message` `` і додати речення `Текст, набраний посеред ходу, маршрут не скидає.`
-- [ ] **Step 6:** у `docs/sdd/specs/2026-11-02-skill-frontmatter-models.md` рядок статусу → ``**Status:** agreed; розділи 3.1 і 3.7 замінює `docs/sdd/specs/2026-12-29-model-effort-modes.md` ``.
-- [ ] **Step 7:** `jq -e . ` на п'яти JSON-файлах → exit 0; `bash plugins/pasadena/skills/skills.test.sh | grep FAIL` не згадує README, версій чи `2026-11-02`.
+- [x] **Step 6:** у `docs/sdd/specs/2026-11-02-skill-frontmatter-models.md` рядок статусу → ``**Status:** agreed; розділи 3.1 і 3.7 замінює `docs/sdd/specs/2026-12-29-model-effort-modes.md` ``.
+- [x] **Step 7:** `jq -e . ` на п'яти JSON-файлах → exit 0; `bash plugins/pasadena/skills/skills.test.sh | grep FAIL` не згадує README, версій чи `2026-11-02`.
