@@ -151,6 +151,19 @@ test('a command typed mid-turn routes the next turn, not the running one', async
   expect(sent.at(-1)?.effort).toBe('low')
 })
 
+test('text typed after a mid-turn command keeps its route', async (engine, on) => {
+  const sent = world(on)
+  await say(engine, 'composer', { turnId: 't', command: { name: 'pasadena:sheldon', args: '' } })
+  await say(engine, 'composer', { turnId: 't' })
+  await say(engine, 'composer', { turnId: 't', command: { name: 'pasadena:effort', args: '' } })
+  await step(engine, { turnId: 't2' })
+  expect(sent.at(-1)).toEqual({ model: 'opus', effort: 'medium' })
+  await say(engine, 'composer', { turnId: 't2', command: { name: 'pasadena:sheldon', args: '' } })
+  await say(engine, 'composer', { turnId: 't2', command: { name: 'pasadena:raj', args: '' } })
+  await step(engine, { turnId: 't3' })
+  expect(sent.at(-1)?.effort).toBe('low')
+})
+
 test('a prompt from idle drops what was typed mid-turn', async (engine, on) => {
   const sent = world(on)
   await say(engine, 'composer', { turnId: 't', command: { name: 'pasadena:raj', args: '' } })

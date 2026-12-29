@@ -56,7 +56,7 @@ export const register: Register = on => {
     if (!MACHINE_ORIGINS.has(event.origin.kind)) {
       const skill = event.command?.name
       if (event.turnId === undefined) startRoute(skill)
-      else pending = { turnId: event.turnId, skill }
+      else pending = { turnId: event.turnId, skill: EFFORT.has(skill ?? '') ? skill : pending?.skill }
     }
     return next(event)
   })
