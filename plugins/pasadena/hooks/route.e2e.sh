@@ -18,10 +18,10 @@ check() {
     --plugin-dir "$PLUGIN" --setting-sources project,local --model sonnet --effort high \
     --allowedTools Skill --debug-file d.log </dev/null >/dev/null 2>&1
   last="$(grep 'API REQUEST DETAIL' d.log | tail -1)"
-  if [[ "$last" == *"\"model\":\"claude-$want_model"* && "$last" == *"\"stated_effort\":\"$want_effort\""* ]]; then
+  if [[ "$last" == *"\"model\":\"claude-$want_model"* && "$last" == *"\"output_config\":{\"effort\":\"$want_effort\""* ]]; then
     echo "  ok  — $label"
   else
-    echo "  FAIL — $label: $(grep -oE '"(model|stated_effort)":"[^"]+"' <<<"$last" | tr '\n' ' ')"
+    echo "  FAIL — $label: $(grep -oE '"(model|effort)":"[^"]+"' <<<"$last" | tr '\n' ' ')"
     fails=$((fails + 1))
   fi
 }

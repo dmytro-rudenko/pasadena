@@ -38,7 +38,7 @@ Frontmatter статичний, тому перемикати режим під 
   `claude plugin validate`;
 - підміна самого `effort` без зміни моделі теж доходить (`opus`/`high` → `opus`/`low`);
 - `effort` у транскрипті сесії не є доказом: фактичний рівень видно в debug log
-  (`API REQUEST DETAIL`, `stated_effort`);
+  (`API REQUEST DETAIL`, `output_config.effort`);
 - інший mod, що переписує `effort` у `turn.step`, може перемогти: у прототипі так зробив
   `autoeffort`.
 
@@ -188,6 +188,6 @@ Builder check у `sheldon` і reviewer в `amy`: `opus`/`low`. Старі зна
    `CLAUDE_CODE_EFFORT_LEVEL`.
 4. `claude -p` із `--plugin-dir plugins/pasadena --model sonnet --effort high`,
    `--debug-file` і `CLAUDE_CODE_DEBUG_LOG_LEVEL=verbose`, виклик `raj` через Skill tool:
-   наступні запити в `API REQUEST DETAIL` мають модель Opus і `stated_effort` `low`. Після
+   наступні запити в `API REQUEST DETAIL` мають модель Opus і `output_config.effort` `low`. Після
    `mode.sh set model inherit` та `set effort inherit` лишаються `sonnet`/`high`, а з `model inherit` і `effort auto`
    виходить `sonnet`/`low`.
